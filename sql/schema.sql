@@ -91,3 +91,16 @@ CREATE TABLE IF NOT EXISTS price_snapshots (
     discount_percent  integer,
     PRIMARY KEY (appid, snapshot_date)
 );
+
+-- Gemini's answers to "is this post a patch?" (D22): one row per post, model and prompt version, so switching models
+-- keeps the old answers for comparison. Which model's answers count is chosen once, in post_patch (patch_events.sql).
+CREATE TABLE IF NOT EXISTS patch_labels (
+    gid             text    NOT NULL REFERENCES news (gid),
+    model           text    NOT NULL,
+    prompt_version  text    NOT NULL,
+    is_patch        boolean NOT NULL,
+    patch_type      text[]  NOT NULL DEFAULT '{}',   -- bugfix, balance, content, technical, server-side (unvalidated, D24)
+    reason          text,
+    batch           integer,                        -- posts per call when it was labeled
+    PRIMARY KEY (gid, model, prompt_version)
+);

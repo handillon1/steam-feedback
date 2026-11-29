@@ -22,6 +22,7 @@ from collector.reviews import DATA, GAMES_CSV
 log = logging.getLogger(__name__)
 
 SUMMARY_JSON = DATA / "backfill" / "reviews" / "_summary.json"
+GEMINI_GLOB = "gemini/posts_*.jsonl"   # patch answers only; topic answers will be reviews_*.jsonl
 # Load order: backfill before daily, so a review in both keeps source = 'backfill'.
 GLOBS = ["backfill/reviews/appid=*.parquet", "reviews/date=*.parquet", "players/hour=*.parquet",
          "backfill/news/appid=*.parquet", "news/fetched=*.parquet", "prices/date=*.parquet"]
@@ -134,6 +135,33 @@ def load_coverage(conn: psycopg.Connection, path: Path) -> None:
     log.info("review_coverage: %d games (%d summary entries with errors left out)", len(rows), len(summary) - len(rows))
 
 
+def patch_label_rows(lines: list[str]) -> list[tuple]:
+    """One (gid, model, prompt_version, is_patch, patch_type, reason, batch) row per answer line; blank lines are
+    skipped. A line missing a required field raises, so a damaged answer file stops the load instead of half-loading.
+    """
+    rows = []
+    for line in lines:
+        if not line.strip():
+            continue
+        a = json.loads(line)
+        rows.append((str(a["gid"]), a["model"], a["prompt_version"], bool(a["is_patch"]), list(a["patch_type"]),
+                     a.get("reason"), a.get("batch")))
+    return rows
+
+
+def load_patch_labels(conn: psycopg.Connection, data: Path) -> None:
+    """Gemini's patch answers (D22), every model and prompt version. Upserted, not tracked in loaded_files: the
+    answer files keep growing, and reloading the same answers changes nothing."""
+    rows = [r for p in sorted(data.glob(GEMINI_GLOB)) for r in patch_label_rows(p.read_text(encoding="utf-8").splitlines())]
+    with conn.transaction(), conn.cursor() as cur:
+        cur.executemany("""INSERT INTO patch_labels (gid, model, prompt_version, is_patch, patch_type, reason, batch)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s)
+                           ON CONFLICT (gid, model, prompt_version) DO UPDATE
+                           SET is_patch = EXCLUDED.is_patch, patch_type = EXCLUDED.patch_type,
+                               reason = EXCLUDED.reason, batch = EXCLUDED.batch""", rows)
+    log.info("patch_labels: %d answers from %s", len(rows), GEMINI_GLOB)
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     load_dotenv()
@@ -147,6 +175,7 @@ def main():
             log.info("[%d/%d] %s: %d rows, %d inserted", i, len(todo), rel, rows, inserted)
         if SUMMARY_JSON.exists():
             load_coverage(conn, SUMMARY_JSON)
+        load_patch_labels(conn, DATA)  # last: patch_labels references news
 
 
 if __name__ == "__main__":

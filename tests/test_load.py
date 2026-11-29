@@ -2,7 +2,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from collector.load import _NEWS_INSERT, _PLAYERS_INSERT, _PRICES_INSERT, _REVIEWS_INSERT, files_to_load, find_files, insert_for, sql_type
+from collector.load import (_NEWS_INSERT, _PLAYERS_INSERT, _PRICES_INSERT, _REVIEWS_INSERT, files_to_load, find_files,
+                            insert_for, patch_label_rows, sql_type)
 
 FILES = ["backfill/reviews/appid=220.parquet", "backfill/reviews/appid=440.parquet",
          "reviews/date=2026-10-05.parquet", "players/hour=2026-10-08T18.parquet"]
@@ -60,3 +61,25 @@ def test_find_files_puts_prices_last_and_skips_their_run_summaries(tmp_path):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).touch()
     assert find_files(tmp_path) == ["news/fetched=2026-10-13.parquet", "prices/date=2026-10-15.parquet"]
+
+
+def test_patch_label_rows_reads_each_answer_and_skips_blank_lines():
+    lines = ['{"reason": "fixes", "is_patch": true, "patch_type": ["bugfix", "content"], "gid": "123", '
+             '"model": "gemini-3.6-flash", "prompt_version": "v1", "batch": 20}',
+             "",
+             '{"reason": "a sale", "is_patch": false, "patch_type": [], "gid": "456", '
+             '"model": "gemini-3.6-flash", "prompt_version": "v1", "batch": 20}']
+    assert patch_label_rows(lines) == [("123", "gemini-3.6-flash", "v1", True, ["bugfix", "content"], "fixes", 20),
+                                       ("456", "gemini-3.6-flash", "v1", False, [], "a sale", 20)]
+
+
+def test_patch_label_rows_rejects_an_answer_missing_a_field():
+    with pytest.raises(KeyError):
+        patch_label_rows(['{"gid": "1", "model": "gemini-3.6-flash", "prompt_version": "v1", "patch_type": []}'])
+
+
+def test_every_saved_patch_answer_parses_with_one_row_per_post():
+    from collector.load import DATA, GEMINI_GLOB
+    for path in sorted(DATA.glob(GEMINI_GLOB)):
+        rows = patch_label_rows(path.read_text(encoding="utf-8").splitlines())
+        assert len({r[0] for r in rows}) == len(rows), f"duplicate gid in {path.name}"
