@@ -448,6 +448,50 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
 - *Evidence:* keyword check: broad search 12.1% of negative reviews but 0/20 complaints (mostly praise);
   narrow search 0.9%, 12/20 relevant, est. 0.55% (a floor).
 
+### D24. Plan: do patches change reviews? (DRAFT 2026-11-28, freeze before any outcome query)
+- **Question:** after a patch, do a game's reviews get more positive, and does it depend on the kind of patch?
+  Every rule below is set before looking at any review, player or price number around a patch. A change made after the first outcome query goes in a new dated bullet marked "changed after seeing results".
+- **Patch posts:** Gemini `is_patch` (prompt v1, 3.6 Flash, D22) for every official post before 2026-10-23. Still to label first: keyword-only and version-only posts (1,085, ~55 calls). Tag-flagged posts (1,770, ~89 calls):
+  **decide** whether to label them too (gives patch types for every episode; the tag rule is ~90% precise but has no type) or trust the tag and run the type analysis on Gemini-labeled episodes only.
+- **Episodes:** a game's patch posts whose dates are at most 3 days apart are one episode. Day 0 is the UTC date of its first patch post; the episode ends on its last post. Merging absorbs hotfixes after a big update and the timing errors found in the spot check (D22). Episode types: the union of its posts' `patch_type`.
+- **Windows:** before = days −14 to −1, after = the 14 days following the episode's last post. Day 0 to the last post are left out (partial and mixed days). An episode is used only if no other episode starts within 14 days before day 0 or after its end. **Sensitivity:** the same with 7-day windows.
+- **Exclusions:**
+  - any window day before the game's `review_coverage.complete_from` (L5), or in its first 30 days after release (F2);
+  - any window touching a Steam seasonal sale (`steam_sales`, F2: sales change who reviews and how many). For episodes after 2026-10-15, also any window with the game discounted (`price_snapshots`); earlier single-game discounts are unknown (limitation);
+  - the 9 games that left Early Access in the period (L6): case studies, not the main estimate;
+  - fewer than 30 reviews in either window (metrics.md).
+- **Feasibility (2026-11-28, from patch dates and selection-time review rates only, no outcomes):** 3,820 patch
+  posts in 221 games form 2,294 episodes (median 7 per game). With 14-day windows, 319 are isolated, in range and
+  away from Steam sales (147 games); about 253 (117 games) come from games fast enough for 30 reviews per window.
+  With 7-day windows, about 441 (106 games). Isolated episodes come from games that patch less often; weekly
+  patchers mostly drop out at 14 days, which is the reason for the 7-day version.
+- **Outcomes:**
+  - **Primary:** change in share positive, after minus before, in points.
+  - **Secondary:** reviews per day (after/before ratio); the share of reviews written at 2 hours or less (new
+    players); share positive within playtime groups, because a patch that brings back or brings in players changes
+    who reviews (F1), and that alone moves share positive.
+  - **Exploratory:** daily mean player counts. Snapshots start 2026-10-08 (L7), so this needs posts after the
+    2026-10-23 cutoff labeled (480 so far, then ~1 call a day); reported only if 30+ episodes qualify.
+  - **Part 2, after topic labels exist (D23):** among negative reviews, the share naming bugs or crashes before vs
+    after bugfix episodes. That is the direct test of "do patches fix what players complain about?"
+- **Estimate:** one change per episode; average within each game, then across games (each game counts once, as in
+  F1–F3); 95% interval by resampling games (2,000 draws). Reported overall and by type: contains bugfix, contains
+  content, balance, technical only.
+- **Placebo:** for each game, random days with no episode within 14 days (same exclusions, seed logged), as many as
+  its real episodes; 200 rounds. Reviews drift over a game's life, so the reported effect is the patch change minus
+  the average placebo change. A "patch effect" no larger than the placebo is no effect.
+- **Pre-trend check:** for episodes with 28 clean days before, compare days −28 to −15 with −14 to −1. Developers
+  often patch *because* reviews are falling; if share positive was already dropping, part of any rise after the
+  patch is rebound, not the patch.
+- **Negative control:** technical-only episodes, including the Oct 2025 Unity security patches (D21), should show
+  no change. If they do, the method is picking up something other than the patch.
+- **Predictions (EDIT before freezing; write yours, these are suggestions):**
+  1. Episodes containing a bugfix raise share positive by 1–3 points more than placebo.
+  2. Content episodes raise reviews per day (at least 1.2×) and the share of reviews at 2 hours or less, with little change in share positive.
+  3. Technical-only episodes change share positive by less than ±1 point, does not significantly increase reviews per day either.
+  4. Balance episodes: overall raises positive share, but less than 1 point.
+- **Language:** this compares each game with itself around patches; patches aren't random, so results are associations, stated with the placebo and pre-trend checks next to them.
+
 ## Metrics (2026-10-13)
 
 ### D18. Very short reviews are flagged, not dropped
