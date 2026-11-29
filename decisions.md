@@ -448,7 +448,7 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
 - *Evidence:* keyword check: broad search 12.1% of negative reviews but 0/20 complaints (mostly praise);
   narrow search 0.9%, 12/20 relevant, est. 0.55% (a floor).
 
-### D24. Plan: do patches change reviews? (DRAFT 2026-11-28, freeze before any outcome query)
+### D24. Plan: do patches change reviews?
 - **Question:** after a patch, do a game's reviews get more positive, and does it depend on the kind of patch?
   Every rule below is set before looking at any review, player or price number around a patch. A change made after the first outcome query goes in a new dated bullet marked "changed after seeing results".
 - **Patch posts:** Gemini `is_patch` (prompt v1, 3.6 Flash, D22) for every official post before 2026-10-23. Still to label first: keyword-only and version-only posts (1,085, ~55 calls). Tag-flagged posts (1,770, ~89 calls):
@@ -486,7 +486,7 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
 - **Negative control:** technical-only episodes, including the Oct 2025 Unity security patches (D21), should show
   no change. If they do, the method is picking up something other than the patch.
 - **Predictions (EDIT before freezing; write yours, these are suggestions):**
-  1. Episodes containing a bugfix raise share positive by 1–3 points more than placebo.
+  1. Fix_tune episodes containing a bugfix raise share positive by 1–3 points more than placebo.
   2. Content episodes raise reviews per day (at least 1.2×) and the share of reviews at 2 hours or less, with little change in share positive.
   3. Technical-only episodes change share positive by less than ±1 point, does not significantly increase reviews per day either.
   4. Balance episodes: overall raises positive share, but less than 1 point.
