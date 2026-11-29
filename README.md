@@ -19,8 +19,11 @@ Python · SQL (PostgreSQL + pgvector) · GitHub Actions · pandas · sentence-tr
 - **The data matches Steam's own counts.** For the 53 games where every review should be collected, the total is
   within **0.04%** of Steam's. The check also exposed an Early Access quirk that changed how games are selected (C1).
 - **An LLM finds patches a keyword rule misses.** On a 50-post test set labeled by hand before the prompt was
-  written, Gemini agreed with the labels on **49/50**; the title/tag keyword rule on **40/50**, missing a quarter of
-  real patches (D21, D22).
+  written, Gemini agreed with the labels on **49/50**; the title/tag keyword rule on **40/50** (D21, D22). On the
+  1,162 posts from the 95 games that never tag their patch notes, Gemini found **355 patches to the rule's 185**,
+  including 96 in 13 games the rule credited with none, such as Overwatch and GTA V. A blind spot check held up
+  (9/10 of its additions and 8/10 of its removals correct); its few errors were about when an update went live,
+  not what counts as a patch.
 
 ![Share positive after 50+ hours vs after 2 hours or less, one dot per game](figures/finding1_playtime.png)
 
@@ -54,9 +57,12 @@ flowchart LR
 
 - **Complaint topics:** 741K reviews embedded with `all-MiniLM-L6-v2`; k-means clustering of 45K negative reviews
   produced a 22-topic codebook (D20, D23), with 200 hand-labeled reviews for testing an LLM topic labeler.
-- **Patch labels:** Gemini labels for all official posts the keyword rule doesn't flag.
-- **Next:** do patches change reviews and player counts? Before/after comparisons within each game, with sale days
-  and Early Access exits handled separately.
+- **Patch labels:** Gemini is labeling every official post before 2026-10-23, so each patch has a source and a
+  type (bugfix, balance, content, technical). Labels load into Postgres; `patch_episodes` groups a game's patch
+  posts into episodes with a gaps-and-islands query.
+- **Next: do patches change reviews?** The analysis plan was written and committed before any outcome was queried
+  (D24): 14-day windows before and after each isolated patch episode, sale days and Early Access exits excluded, a
+  placebo on random non-patch dates, a pre-trend check, and predictions by patch type.
 
 ## Repository
 
@@ -64,7 +70,7 @@ flowchart LR
 | --- | --- |
 | `collector/` | Steam API clients, parsers, collectors, backfill, database loader, embeddings |
 | `checks/` | Data checks run after each collection |
-| `sql/` | Schema, views, patch-rule views, sale calendar |
+| `sql/` | Schema, star-schema views, patch flags and episodes, sale calendar |
 | `notebooks/` | API exploration, EDA, embeddings, patch and topic labeling |
 | `prompts/` | Versioned Gemini prompts |
 | `data/` | Daily Parquet files and hand labels (backfill and embeddings are gitignored) |
