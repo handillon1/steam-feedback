@@ -491,6 +491,10 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   3. Technical-only episodes change share positive by less than ±1 point, does not significantly increase reviews per day either.
   4. Balance episodes: overall raises positive share, but less than 1 point.
 - **Language:** this compares each game with itself around patches; patches aren't random, so results are associations, stated with the placebo and pre-trend checks next to them.
+- **Decided (2026-11-28):** Gemini labels every official post before 2026-10-23, including tag-flagged posts:
+  with the rule's posts unlabeled, 1,761 of 2,513 episodes (70%) had no type, leaving 18 technical and 97
+  fix_tune episodes before filters. Type groups don't overlap (`patch_episodes.type_group`: any content, then
+  fix_tune, then technical); prediction 1 refers to fix_tune episodes.
 
 ## Metrics (2026-10-13)
 
