@@ -495,6 +495,18 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   with the rule's posts unlabeled, 1,761 of 2,513 episodes (70%) had no type, leaving 18 technical and 97
   fix_tune episodes before filters. Type groups don't overlap (`patch_episodes.type_group`: any content, then
   fix_tune, then technical); prediction 1 refers to fix_tune episodes.
+- **Patch type definitions (2026-11-29), written before checking Gemini's types:** bugfix = fixes something not
+  working as intended (crashes, glitches, exploits); balance = deliberate changes to numbers or rules of existing
+  gameplay (damage, costs, drop rates, difficulty), not temporary boosts; content = something new to play, see or
+  get, including time-limited events, bonus weekends, new features and quality-of-life options; technical =
+  under-the-hood changes not about gameplay (engine, security, performance, compatibility, anti-cheat); server-side
+  = deployed on the servers without a download, usually alongside another type. A post can have several types.
+- **Type check (2026-11-29, blind, 30 Gemini patch posts):** same types on 16/30, same type_group on 28/30.
+  content: Gemini 25, me 27, both 25. Gemini marks bugfix/balance/technical more often (7/8/6 vs 3/1/2); in 5
+  posts the changes sit past the first 1,500 characters I read (Gemini reads 4,000), so those are gaps in my
+  labels. Real Gemini errors: temporary event boosts labeled balance or server-side instead of content (2), UI
+  options labeled technical (1). Consequence: type_group is used as is; every technical-only episode is checked
+  by hand before the negative control.
 
 ## Metrics (2026-10-13)
 
