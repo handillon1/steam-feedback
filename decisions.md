@@ -510,7 +510,28 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
 - **Added 2026-12-11, before any outcome query:** episodes must end by 2026-10-08, so their after window and the
   14 days checked for isolation fall before 2026-10-23, where every post has a Gemini label; after that,
   post_patch falls back to the rule, which misses ~25% of patches (D21).
-
+- **Added 2026-12-13, before any outcome query:**
+  - Negative control: 31 technical-only episodes end by 2026-10-08 (25 games), before the selection filters. If fewer
+    than 10 qualify, it is reported episode by episode, with no estimate or interval, as too small to test the method.
+  - Launch exclusion: applies only to games that launched in the window (not capped, first review after 2025-10-06);
+    launch = first review day; both windows must start 30+ days after it. F2 instead dropped every game's first 30
+    days in the data, which for older games would remove 2025-10-05 to 11-03 for no reason.
+  - Isolation: no other episode of the same game *overlaps* days −14 to end+14 (not just starts there), so a long
+    earlier episode with posts in the before window also disqualifies.
+  - Sales and discounts are checked on the two windows themselves, not the days between them.
+- **Placebo details (2026-12-13, decided after seeing raw changes, before running the placebo):** a placebo day is a
+  single day used as day 0, with before = days −14 to −1 and after = +1 to +14. It must be 14+ days from any real
+  episode of the game (any episode, selected or not) and pass the same filters: coverage, launch month, no sale or
+  discount in either window, day 0 by 2026-10-08, 30+ reviews in each window. Each round draws as many placebo days
+  per game as it has selected episodes, without replacement unless it has fewer eligible days. Games with no
+  eligible placebo day are left out of the adjusted estimate; their count is reported. Seed 20261213.
+- **Secondary outcome details (2026-12-13, after seeing the primary and pre-trend results, before computing any
+  secondary outcome):** reviews per day = log(after/before) review count, averaged like the primary, reported as a
+  ratio. New-player share = reviews at 2h or less among reviews with playtime. Positivity within playtime groups
+  (2h or less, 2–50h, 50h+) uses a group only when it has 10+ reviews in both windows. All placebo-adjusted the
+  same way as the primary outcome.
+- **Commit note:** the three 2026-12-13 bullets above were each written before the step they describe, but committed
+  together with the results (this commit). The plan in force before any outcome query is commit f4ea88d.
 ## Metrics (2026-10-13)
 
 ### D18. Very short reviews are flagged, not dropped
