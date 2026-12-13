@@ -507,6 +507,9 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   labels. Real Gemini errors: temporary event boosts labeled balance or server-side instead of content (2), UI
   options labeled technical (1). Consequence: type_group is used as is; every technical-only episode is checked
   by hand before the negative control.
+- **Added 2026-12-11, before any outcome query:** episodes must end by 2026-10-08, so their after window and the
+  14 days checked for isolation fall before 2026-10-23, where every post has a Gemini label; after that,
+  post_patch falls back to the rule, which misses ~25% of patches (D21).
 
 ## Metrics (2026-10-13)
 
