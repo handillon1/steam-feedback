@@ -536,6 +536,16 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   2026-10-15 (2026-10-22 minus 7 days, the same logic as the 14-day cutoff), and placebo days likewise. The pre-trend
   check isn't repeated, since it's defined for 14-day windows. Tables are saved to `data/results/` with the window
   in the file name.
+- **Technical-only hand check (2026-12-15, 14-day sample, 5 episodes):** read with the outcomes hidden (they had been
+  seen once on 2026-12-13).
+  - EVE Online 2026-08-25: Transition to Python 3. Confirmed technical.
+  - CarX Drift Racing Online 2026-01-26: Announcement that technical work done to improve stability is complete, for a certain game mode runs smoothly for certain players. Confirmed technical.
+  - Car Mechanic Simulator 2021 2025-10-23: Announces a security vulnerability was fixed. Confirmed technical. (the Oct 2025 Unity security patch, D21)
+  - Gotham Knights 2026-02-26: Update gets Steam Deck verified; no UI or control changes listed. Confirmed technical.
+  - Prince of Persia: The Lost Crown 2026-09-10: First live version of a Steam tool that keeps Ubisoft features
+    without the Ubisoft Connect launcher having to be installed or launched. Confirmed technical.
+  - Result: 5 of 5 confirmed; the negative control is reported for those 5, episode by episode (fewer than 10, per the 2026-12-13 rule). Two could plausibly affect reviews despite being technical: Steam Deck verification may bring new Deck players, and Prince of Persia's changev removes the launcher requirement, a common complaint (D23 `accounts_drm`).
+
 ## Metrics (2026-10-13)
 
 ### D18. Very short reviews are flagged, not dropped
