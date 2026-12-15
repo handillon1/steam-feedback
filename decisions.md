@@ -532,6 +532,10 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   same way as the primary outcome.
 - **Commit note:** the three 2026-12-13 bullets above were each written before the step they describe, but committed
   together with the results (this commit). The plan in force before any outcome query is commit f4ea88d.
+- **7-day sensitivity details (2026-12-15, before running it):** the same notebook with W = 7. Episodes may end by
+  2026-10-15 (2026-10-22 minus 7 days, the same logic as the 14-day cutoff), and placebo days likewise. The pre-trend
+  check isn't repeated, since it's defined for 14-day windows. Tables are saved to `data/results/` with the window
+  in the file name.
 ## Metrics (2026-10-13)
 
 ### D18. Very short reviews are flagged, not dropped
