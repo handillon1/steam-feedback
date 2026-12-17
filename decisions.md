@@ -546,7 +546,7 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
     without the Ubisoft Connect launcher having to be installed or launched. Confirmed technical.
   - Result: 5 of 5 confirmed; the negative control is reported for those 5, episode by episode (fewer than 10, per the 2026-12-13 rule). Two could plausibly affect reviews despite being technical: Steam Deck verification may bring new Deck players, and Prince of Persia's changev removes the launcher requirement, a common complaint (D23 `accounts_drm`).
 
-### D25. Plan: does a Winter Sale discount raise play? (draft 2026-12-16, commit before 2026-12-17 18:00 UTC)
+### D25. Plan: does a Winter Sale discount raise play? (pre-registered 2026-12-16)
 - **Question:** during the Steam Winter Sale, do games that are discounted gain more players and reviews than paid
   games that aren't, and does the gain last after the sale? A pre-registered natural experiment: every rule below is
   set before the sale starts. A change made after the first outcome query goes in a new dated bullet marked
