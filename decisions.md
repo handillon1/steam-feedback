@@ -546,6 +546,74 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
     without the Ubisoft Connect launcher having to be installed or launched. Confirmed technical.
   - Result: 5 of 5 confirmed; the negative control is reported for those 5, episode by episode (fewer than 10, per the 2026-12-13 rule). Two could plausibly affect reviews despite being technical: Steam Deck verification may bring new Deck players, and Prince of Persia's changev removes the launcher requirement, a common complaint (D23 `accounts_drm`).
 
+### D25. Plan: does a Winter Sale discount raise play? (draft 2026-12-16, commit before 2026-12-17 18:00 UTC)
+- **Question:** during the Steam Winter Sale, do games that are discounted gain more players and reviews than paid
+  games that aren't, and does the gain last after the sale? A pre-registered natural experiment: every rule below is
+  set before the sale starts. A change made after the first outcome query goes in a new dated bullet marked
+  "changed after seeing results". Source: `Steam Winter Sale natural experiment` project plan (2026-12-16), slimmed
+  down to the methods below; deferred methods are listed at the end.
+- **Dates (Valve Steamworks):** the sale runs 2026-12-17 18:00 UTC to 2027-01-04 18:00 UTC (10 a.m. Pacific). Days
+  run 18:00 to 18:00 UTC, so sale day 1 is a full day. Pre-period: 2026-10-16 (first price run, D19) to the sale
+  start. Post-period: the sale end to 2027-01-25 18:00 UTC. Desktop Companion Fest (Jan 14–18) and Shop Keeper Fest
+  (from Jan 25) touch the post-period; game-days with a discount in the post-period are left out.
+- **Games:** the 277 paid games (Dec 16 price run). The 22 free-to-play games can't be discounted: left out of the
+  main estimate, used for the spillover check. The one game with no price (appid 1938090) is left out.
+- **Discount status per game-day:** from the daily price run (D19, lands ~02:00–08:00 UTC). A run's status applies
+  to the 18:00-UTC day containing its `fetched_at`. A day without a run takes the previous run's status, for one day
+  at most; otherwise it is unknown and the game-day is left out.
+- **Treated:** a paid game with `discount_percent > 0` in the first price run fetched after 2026-12-17 18:00 UTC
+  (expected 2026-12-18 morning UTC); if that run is missing, the next run within 48 hours. Its discount depth is
+  the dose.
+- **Comparison:** a paid game with `discount_percent = 0` in every price run during the sale. Games first discounted
+  later in the sale are left out of the main estimate.
+- **Discounts before the sale:** many games are discounted in the weeks before (149 of 277 at some point Dec 3–16;
+  77 on Dec 16). Rather than drop them, their discounted pre-sale days are left out of the baseline, and a game
+  needs 14+ undiscounted price runs among the 28 days before the sale (194 of 277 on Dec 16 data). **Sensitivity:**
+  the original plan's rule, dropping every game discounted in the 14 days before the sale.
+- **Count on sale day 2 (2026-12-18):** record treated, comparison and left-out counts here, from price data only.
+  If fewer than 30 comparison games remain, the dose-response comparison (deep vs. shallow discounts) leads instead
+  of the binary one; both are run either way.
+- **Outcomes:**
+  - **Primary:** log(1 + mean concurrent players) per game-day: the mean of that day's snapshots, however many
+    there are (D14 schedules six; since December GitHub runs 1–3 a day, L7). A day with none is missing. All games
+    are measured in the same run, so day effects absorb the run's hour. **Sensitivity:** days with 2+ snapshots.
+  - **Secondary:** log(1 + reviews per day), all reviews in `fact_reviews` (coverage applied, short reviews
+    included). Peak daily players is dropped: with 1–2 snapshots a day it carries no extra information.
+  - **Sentiment:** share positive per game in the 28 days before the sale vs. the sale period, games with 30+
+    reviews in both (metrics.md); difference in differences, treated minus comparison.
+- **Main model:** log y(g,t) = a(g) + b(t) + β·Treated(g)·Sale(t), game and day fixed effects, standard errors
+  clustered by game. Sample: treated and comparison games, pre-period undiscounted days plus sale days. Headline:
+  exp(β) − 1 as a percent lift, with its 95% interval.
+- **Event study:** the same model with one coefficient per day from day −28 to the last post-period day (day −1 is
+  the reference; earlier pre-period days pooled into one bin). Pre-sale coefficients near zero support parallel
+  trends; reported with a joint test of days −28 to −2. Post-period coefficients answer persistence.
+- **Persistence:** add Treated × Post (Jan 4–25, undiscounted game-days only). Negative means the sale pulled play
+  forward.
+- **Placebo date:** the same model with a fake 14-day sale starting 2026-11-05 18:00 UTC (pre-period Oct 16 – Nov 5,
+  ending before Black Friday week), the same games and labels. Expected near zero.
+- **Randomization inference:** shuffle the Treated label among eligible paid games 1,000 times (seed logged);
+  p = share of shuffles with |β| at least the real |β|.
+- **Dose-response:** replace Treated with discount bins 1–33%, 34–66%, 67%+ (vs. comparison). Rough elasticity per
+  bin: percent change in players divided by percent change in price.
+- **Subgroup (the only one):** `size_group` (1–10, 10–100, 100+ reviews a day at selection). Anything else is
+  exploratory.
+- **Updates during the sale:** a day indicator for any official news post by the game (posts after 2026-10-22 have
+  no Gemini label, so any post counts). **Robustness:** drop games with any post during the sale.
+- **Spillover check:** free-to-play games' players during the sale vs. their own pre-sale level (descriptive). A
+  drop would suggest discounted games pull players from others, which would inflate the lift.
+- **During the sale:** daily data checks only (price run present, snapshot counts), never outcomes. Code is built and
+  tested on pre-sale data.
+- **Language:** sale discounts aren't random (publishers choose), so results are "discount plus sale visibility,
+  compared with paid games that weren't discounted", stated next to the pre-trend and placebo checks.
+- **Deferred (exploratory if done):** propensity-weighted DiD, synthetic control, genre and game-age subgroups,
+  genre × day robustness.
+- **Predictions:**
+  1. Lift in mean players during the sale: +5% to +25%. Most concurrent players already own the game, so only new buyers add to the count. A lift above 40% would surprise me.
+  2. Persistence after Jan 4: -5% to +10%. New buyers keep playing for a while, so a small positive is plausible. A real dip (pull-forward) matters more for purchases than for play, since owners don't stop playing because a sale ended.
+  3. Dose-response (67%+ vs. 1–33%): 	67%+ discounts lift players about 2–3× as much as 1–33%; elasticity roughly 0.1–0.5. Deeper discounts bring proportionally more new buyers. An elasticity below 1 means players rise much less than price falls
+  4. Reviews per day during the sale: 1.2× to 1.6× vs comparison.New buyers review soon after buying, so reviews react more than players.
+  5. Share positive, treated vs. comparison: −3 to +1 points vs comparison. A slight drop is plausible if more first-time players review early (F1), but it could easily be about zero.
+
 ## Metrics (2026-10-13)
 
 ### D18. Very short reviews are flagged, not dropped
