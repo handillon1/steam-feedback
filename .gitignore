@@ -6,3 +6,8 @@ data/backfill/
 data/selection_raw/
 .pytest_cache/
 data/embeddings/
+
+# metric agent: parsed raw files and run logs stay local
+agent/cache/
+agent/logs/
+agent/reports/

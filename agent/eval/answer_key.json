@@ -1,0 +1,269 @@
+{
+ "schema": "audit_test",
+ "source": "audit_clean",
+ "seed": 20261218,
+ "errors": [
+  {
+   "id": "E01",
+   "kind": "duplicate_reviews",
+   "size": "large",
+   "table": "reviews",
+   "cause": "extra_rows",
+   "appid": 1366540,
+   "day": "2026-11-24",
+   "rows": 16,
+   "how": "inserted a second copy of 16 reviews",
+   "expected_metrics": [
+    "reviews_per_day",
+    "share_positive",
+    "share_short",
+    "duplicate_review_ids"
+   ],
+   "visible_in": [
+    "reviews_per_day",
+    "share_positive",
+    "share_short",
+    "duplicate_review_ids"
+   ]
+  },
+  {
+   "id": "E02",
+   "kind": "delete_reviews",
+   "size": "large",
+   "table": "reviews",
+   "cause": "missing_rows",
+   "appid": 4356430,
+   "day": "2026-11-01",
+   "rows": 27,
+   "how": "deleted all 27 reviews of the day",
+   "expected_metrics": [
+    "reviews_per_day",
+    "share_positive",
+    "share_short"
+   ],
+   "visible_in": [
+    "reviews_per_day",
+    "share_positive",
+    "share_short"
+   ]
+  },
+  {
+   "id": "E03",
+   "kind": "shift_reviews",
+   "size": "large",
+   "table": "reviews",
+   "cause": "wrong_date",
+   "appid": 2215200,
+   "day": "2026-11-29",
+   "rows": 74,
+   "how": "moved 74 reviews to the next day",
+   "expected_metrics": [
+    "reviews_per_day",
+    "share_positive",
+    "share_short"
+   ],
+   "visible_in": [
+    "reviews_per_day",
+    "share_positive",
+    "share_short"
+   ]
+  },
+  {
+   "id": "E04",
+   "kind": "flip_voted_up",
+   "size": "large",
+   "table": "reviews",
+   "cause": "wrong_value",
+   "appid": 1478500,
+   "day": "2026-10-19",
+   "rows": 10,
+   "how": "flipped voted_up on 10 reviews",
+   "expected_metrics": [
+    "share_positive"
+   ],
+   "visible_in": [
+    "share_positive"
+   ]
+  },
+  {
+   "id": "E05",
+   "kind": "flip_is_short",
+   "size": "large",
+   "table": "reviews",
+   "cause": "wrong_value",
+   "appid": 1150690,
+   "day": "2026-12-03",
+   "rows": 10,
+   "how": "flipped is_short on 10 reviews",
+   "expected_metrics": [
+    "share_short"
+   ],
+   "visible_in": [
+    "share_short"
+   ]
+  },
+  {
+   "id": "E06",
+   "kind": "delete_snapshots",
+   "size": "large",
+   "table": "player_snapshots",
+   "cause": "missing_rows",
+   "appid": 281990,
+   "day": "2026-11-14",
+   "rows": 4,
+   "how": "deleted all 4 snapshots of the day",
+   "expected_metrics": [
+    "player_snapshots"
+   ],
+   "visible_in": [
+    "player_snapshots"
+   ]
+  },
+  {
+   "id": "E07",
+   "kind": "duplicate_news",
+   "size": "large",
+   "table": "news",
+   "cause": "extra_rows",
+   "appid": 236390,
+   "day": "2026-10-28",
+   "rows": 1,
+   "how": "inserted a second copy of 1 news post",
+   "expected_metrics": [
+    "news_posts"
+   ],
+   "visible_in": [
+    "news_posts"
+   ]
+  },
+  {
+   "id": "E08",
+   "kind": "duplicate_reviews",
+   "size": "small",
+   "table": "reviews",
+   "cause": "extra_rows",
+   "appid": 252490,
+   "day": "2026-11-12",
+   "rows": 1,
+   "how": "inserted a second copy of 1 reviews",
+   "expected_metrics": [
+    "reviews_per_day",
+    "share_positive",
+    "share_short",
+    "duplicate_review_ids"
+   ],
+   "visible_in": [
+    "reviews_per_day",
+    "duplicate_review_ids"
+   ]
+  },
+  {
+   "id": "E09",
+   "kind": "delete_reviews",
+   "size": "small",
+   "table": "reviews",
+   "cause": "missing_rows",
+   "appid": 1599340,
+   "day": "2026-11-16",
+   "rows": 3,
+   "how": "deleted all 3 reviews of the day",
+   "expected_metrics": [
+    "reviews_per_day",
+    "share_positive",
+    "share_short"
+   ],
+   "visible_in": [
+    "reviews_per_day",
+    "share_positive",
+    "share_short"
+   ]
+  },
+  {
+   "id": "E10",
+   "kind": "shift_reviews",
+   "size": "small",
+   "table": "reviews",
+   "cause": "wrong_date",
+   "appid": 2807960,
+   "day": "2026-11-06",
+   "rows": 1,
+   "how": "moved 1 reviews to the next day",
+   "expected_metrics": [
+    "reviews_per_day",
+    "share_positive",
+    "share_short"
+   ],
+   "visible_in": [
+    "reviews_per_day"
+   ]
+  },
+  {
+   "id": "E11",
+   "kind": "flip_voted_up",
+   "size": "small",
+   "table": "reviews",
+   "cause": "wrong_value",
+   "appid": 2057760,
+   "day": "2026-11-28",
+   "rows": 1,
+   "how": "flipped voted_up on 1 reviews",
+   "expected_metrics": [
+    "share_positive"
+   ],
+   "visible_in": [
+    "share_positive"
+   ]
+  },
+  {
+   "id": "E12",
+   "kind": "flip_is_short",
+   "size": "small",
+   "table": "reviews",
+   "cause": "wrong_value",
+   "appid": 814380,
+   "day": "2026-11-28",
+   "rows": 1,
+   "how": "flipped is_short on 1 reviews",
+   "expected_metrics": [
+    "share_short"
+   ],
+   "visible_in": [
+    "share_short"
+   ]
+  },
+  {
+   "id": "E13",
+   "kind": "delete_snapshots",
+   "size": "small",
+   "table": "player_snapshots",
+   "cause": "missing_rows",
+   "appid": 3240220,
+   "day": "2026-11-16",
+   "rows": 1,
+   "how": "deleted 1 of the day's 2 snapshots",
+   "expected_metrics": [
+    "player_snapshots"
+   ],
+   "visible_in": [
+    "player_snapshots"
+   ]
+  },
+  {
+   "id": "E14",
+   "kind": "duplicate_news",
+   "size": "small",
+   "table": "news",
+   "cause": "extra_rows",
+   "appid": 2483190,
+   "day": "2026-10-08",
+   "rows": 1,
+   "how": "inserted a second copy of 1 news post",
+   "expected_metrics": [
+    "news_posts"
+   ],
+   "visible_in": [
+    "news_posts"
+   ]
+  }
+ ]
+}

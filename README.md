@@ -5,7 +5,7 @@
 An automated pipeline that collects reviews, player counts, news posts and prices for 300 Steam games every day,
 loads them into PostgreSQL, and analyzes them with statistics, embeddings and an LLM classifier.
 
-Python · SQL (PostgreSQL + pgvector) · GitHub Actions · pandas · sentence-transformers · Gemini API · BeautifulSoup
+Python · SQL (PostgreSQL + pgvector) · GitHub Actions · pandas · sentence-transformers · Gemini API (function calling) · BeautifulSoup
 
 ## Results so far
 
@@ -24,6 +24,11 @@ Python · SQL (PostgreSQL + pgvector) · GitHub Actions · pandas · sentence-tr
   including 96 in 13 games the rule credited with none, such as Overwatch and GTA V. A blind spot check held up
   (9/10 of its additions and 8/10 of its removals correct); its few errors were about when an update went live,
   not what counts as a patch.
+- **An AI agent audits the metrics against the raw data.** A Gemini function-calling agent checks six dashboard
+  metrics in PostgreSQL against the raw collected files and explains every mismatch. On a copy with **14 planted
+  errors** it located all 14 at the right game and day, with the right cause, in **3 of 3 runs**; on the clean data
+  it raised **no false alarms** in 3 runs (D26). See [the agent](#metric-reconciliation-agent) for how, and what
+  the test doesn't cover.
 
 ![Share positive after 50+ hours vs after 2 hours or less, one dot per game](figures/finding1_playtime.png)
 
@@ -50,8 +55,54 @@ flowchart LR
 - **Backfill (D16, D17):** a one-off year of history: 847,438 reviews and 7,381 news posts.
 - **Database (D1, D18):** PostgreSQL 17 with pgvector in Docker. 914,844 reviews at the first full load, growing
   daily. Star-schema views (`fact_reviews`, `fact_prices`, `dim_game`, ...) sit on top of the raw tables.
-- **Checks:** 150+ tests, and data checks after every run for duplicates, non-English reviews, bad timestamps and
+- **Checks:** 200+ tests, and data checks after every run for duplicates, non-English reviews, bad timestamps and
   inconsistent prices.
+
+## Metric reconciliation agent
+
+Dashboards are only as good as the pipeline behind them. The agent (D26, [`agent/`](agent/)) checks six metrics
+computed in PostgreSQL (reviews per day, share positive, share of short reviews, player snapshots, news posts,
+duplicate review IDs) against the raw Parquet files they were loaded from, then locates and explains each mismatch.
+
+```mermaid
+flowchart LR
+    R[Raw Parquet files] --> T
+    D[(Frozen audit copy<br/>read-only role)] --> T
+    T[Tools: compare · run_sql<br/>recompute_from_raw · get_schema] --> O[Overview by code<br/>every metric, per game<br/>and per game-day]
+    O --> G[Gemini 3.6 Flash<br/>function calling]
+    G -- tool calls --> T
+    G --> S[submit_report<br/>game · day · cause · evidence]
+    S --> W[Report written by code<br/>numbers copied from the tool log]
+```
+
+- **The model never does arithmetic.** Every number comes from a tool: SQL on the database side, pandas on the raw
+  side, with the loader's own rules (file order, first copy wins, UTC days). The model decides what to look at,
+  pins down the game and day, and names the cause. The report is written by code from the log, and any number in
+  the model's explanation that no tool returned is flagged.
+- **It can only read.** The agent connects as a `SELECT`-only role whose sessions are read-only; its SQL tool also
+  accepts one `SELECT` at a time, with a 10-second timeout and 200 rows. It reads a frozen copy taken before the
+  Winter Sale (so it can't touch D25's outcomes) and can't reach any other schema.
+- **Tested on planted errors.** `audit_test` is the clean copy plus 14 errors in the database side only: 7 kinds
+  (duplicated, deleted or date-shifted reviews, flipped thumbs-up or short flags, missing player snapshots,
+  duplicated news), each once large and once as a single row, each in a different game. The scoring rules were
+  committed before the first planted run.
+
+| Measure | Result |
+| --- | --- |
+| Planted errors located at the right game and day | 14 of 14 in each of 3 runs |
+| ...with the right cause | 14 of 14 in each run |
+| False alarms | 0 in 3 planted and 3 clean runs |
+| Numbers in explanations that no tool returned | 0 |
+| Model calls per run | 1 (clean), 2–5 (planted) |
+| Time per run (free tier) | 1–14 minutes, almost all of it waiting on Gemini (the tools take seconds) |
+
+**What the test doesn't show.** Detection is done by code: the overview compares every metric per game and per
+game-day, and it surfaced all 14 errors before the model's first turn. The model's measured contribution is
+locating and explaining them. The planted errors are easy cases: one per game, one day each, each with a distinct
+pattern. Overlapping errors, errors spread over many days, and problems these six metrics can't see were not
+tested, and the raw files are treated as the truth. Three runs of each kind on one seed is a small test. Prompt
+history, the one failed run (a Gemini timeout, not scored) and the full results are in D26 and
+[`agent/eval/results.md`](agent/eval/results.md).
 
 ## In progress
 
@@ -73,6 +124,7 @@ flowchart LR
 | `sql/` | Schema, star-schema views, patch flags and episodes, sale calendar |
 | `notebooks/` | API exploration, EDA, embeddings, patch and topic labeling |
 | `prompts/` | Versioned Gemini prompts |
+| `agent/` | Metric reconciliation agent: tools, Gemini loop, planted errors, evaluation and results |
 | `data/` | Daily Parquet files and hand labels (backfill and embeddings are gitignored) |
 | `figures/` | Charts used in the decision log |
 | `tests/` | pytest suite with scrubbed API fixtures |
@@ -94,7 +146,19 @@ python -m collector.reviews              # or players, news, prices
 python -m collector.load                 # load new Parquet files; safe to rerun
 ```
 
-`.env` holds `STEAM_API_KEY`, `GEMINI_API_KEY` and `DATABASE_URL`. The scheduled workflows need no secrets.
+Metric agent (after loading):
+
+```bash
+python -m agent.setup_db                 # read-only role agent_ro; adds AGENT_DATABASE_URL to .env
+python -m agent.snapshot                 # frozen copy audit_clean (data before 2026-12-17)
+python -m agent.agent                    # audit it; writes a report to agent/reports/
+python -m agent.plant_errors             # audit_test with 14 planted errors and an answer key
+python -m agent.agent --schema audit_test
+python -m agent.evaluate                 # score the runs: agent/eval/results.md
+```
+
+`.env` holds `STEAM_API_KEY`, `GEMINI_API_KEY`, `DATABASE_URL` and `AGENT_DATABASE_URL`. The scheduled workflows
+need no secrets.
 
 ## Limitations
 
