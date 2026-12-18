@@ -157,7 +157,9 @@ def call_model(client, model, contents, config, limiter: Limiter, sleep=time.sle
                 raise DailyQuotaError(f"daily quota for {model} reached; rerun after midnight Pacific") from e
             if e.code not in RETRYABLE or attempt == attempts - 1:
                 raise
-            sleep(min(60, 5 * 2 ** attempt))
+            wait = min(60, 5 * 2 ** attempt)
+            print(f"  Gemini {e.code}; retrying in {wait} s (attempt {attempt + 2}/{attempts})", flush=True)
+            sleep(wait)
 
 
 def _config():
@@ -179,6 +181,8 @@ def run_agent(audit, client, model: str = MODEL, max_calls: int = MAX_MODEL_CALL
     t0 = time.monotonic()
     config, limiter = _config(), Limiter(rpm, sleep)
     contents = [types.Content(role="user", parts=[types.Part(text=prompts.TASK)])]
+    print(f"auditing {audit.schema} with {model}; up to {max_calls} model calls, spaced "
+          f"{limiter.gap:.0f} s apart. Each line below is one model reply.", flush=True)
     try:
         while run.model_calls < max_calls and run.report is None:
             if run.model_calls == max_calls - 1:
@@ -194,6 +198,8 @@ def run_agent(audit, client, model: str = MODEL, max_calls: int = MAX_MODEL_CALL
             run.log("model", turn=run.model_calls, text=text,
                     calls=[{"name": c.name, "args": dict(c.args or {})} for c in calls],
                     tokens=getattr(usage, "total_token_count", None))
+            print(f"[{time.monotonic() - t0:5.0f}s] model call {run.model_calls}/{max_calls}: "
+                  + (", ".join(c.name for c in calls) or "text only"), flush=True)
             if content is not None:
                 contents.append(content)   # unchanged, so thought signatures go back to the model
             if not calls:
