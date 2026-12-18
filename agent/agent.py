@@ -32,7 +32,7 @@ MODEL = os.environ.get("AGENT_MODEL", "gemini-3.6-flash")   # the adopted model 
 MAX_MODEL_CALLS = 6      # v2: a clean run needs 1, a run with a few problems about 3
 MAX_TOOL_CALLS = 80
 RPM = 5
-RETRYABLE = {429, 500, 503}
+RETRYABLE = {429, 500, 503, 504}   # 504: Google's deadline expired (first v3 run, 12-17)
 CAUSES = ["extra_rows", "missing_rows", "wrong_date", "wrong_value", "coverage", "other"]
 
 _METRIC_PROP = {"type": "string", "enum": list(metrics.METRICS), "description": "Metric name from list_metrics."}
@@ -148,18 +148,20 @@ class Limiter:
 
 def call_model(client, model, contents, config, limiter: Limiter, sleep=time.sleep, attempts=5):
     """One generate_content call with spacing and retries for overload (503) and per-minute limits (429)."""
+    import httpx
     from google.genai import errors
     for attempt in range(attempts):
         limiter.wait()
         try:
             return client.models.generate_content(model=model, contents=contents, config=config)
-        except errors.APIError as e:
-            if e.code == 429 and "PerDay" in str(e):
+        except (errors.APIError, httpx.TimeoutException) as e:
+            code = getattr(e, "code", "timeout")   # httpx timeouts: our own 180-second limit ran out
+            if code == 429 and "PerDay" in str(e):
                 raise DailyQuotaError(f"daily quota for {model} reached; rerun after midnight Pacific") from e
-            if e.code not in RETRYABLE or attempt == attempts - 1:
+            if (code != "timeout" and code not in RETRYABLE) or attempt == attempts - 1:
                 raise
             wait = min(60, 5 * 2 ** attempt)
-            print(f"  Gemini {e.code}; retrying in {wait} s (attempt {attempt + 2}/{attempts})", flush=True)
+            print(f"  Gemini {code}; retrying in {wait} s (attempt {attempt + 2}/{attempts})", flush=True)
             sleep(wait)
 
 

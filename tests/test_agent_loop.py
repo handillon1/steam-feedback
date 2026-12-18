@@ -185,3 +185,12 @@ def test_status_catches_a_date_shift_that_game_totals_hide(tmp_path):
     # A metric whose game_day level was never compared can't be called a match.
     del r.tool_results["t2"]
     assert ag.metric_status(r)["news_posts"]["status"] == "couldn't check"
+
+
+def test_deadline_and_timeout_are_retried(tmp_path):
+    import httpx
+    deadline = errors.ServerError(504, {"error": {"code": 504, "message": "Deadline expired",
+                                                  "status": "DEADLINE_EXCEEDED"}})
+    r = run(FakeClient([deadline, httpx.ReadTimeout("timed out"), reply(fc("submit_report", summary="ok", findings=[]))]),
+            tmp_path)
+    assert r.status == "done" and r.model_calls == 1
