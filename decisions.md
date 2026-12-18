@@ -613,6 +613,14 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   3. Dose-response (67%+ vs. 1–33%): 	67%+ discounts lift players about 2–3× as much as 1–33%; elasticity roughly 0.1–0.5. Deeper discounts bring proportionally more new buyers. An elasticity below 1 means players rise much less than price falls
   4. Reviews per day during the sale: 1.2× to 1.6× vs comparison.New buyers review soon after buying, so reviews react more than players.
   5. Share positive, treated vs. comparison: −3 to +1 points vs comparison. A slight drop is plausible if more first-time players review early (F1), but it could easily be about zero.
+- **Sale day-2 count (2026-12-18, price data only):** first sale run 2026-12-18 16:33 UTC (22.5 h after the start);
+  last pre-sale run 2026-12-17 16:52 UTC. Paid games 277 (free 22, other 1); 274 of 277 discounted on day 1.
+  Main rule (14+ undiscounted days): treated 219, comparison 3 (provisional: games discounted later drop out).
+  Strict rule: treated 145, comparison 3. Treated by dose (main rule): 1–33% 79, 34–66% 77, 67%+ 63.
+  **Comparison < 30, so by the rule above the dose-response comparison leads:** 34–66% and 67%+ vs. 1–33%, same
+  fixed effects, windows and checks; pre-trends by dose group are the key check. The binary comparison is run as
+  committed but reported as uninformative (3 games). Price runs now land ~16:30–17:00 UTC, near the 18:00 boundary;
+  the carry-forward rule covers a run that slips.
 
 ### D26. Metric reconciliation agent (built 2026-12-17, evaluated 2026-12-18)
 - **What:** an AI agent that checks metrics in PostgreSQL against the raw Parquet files they were loaded from,
