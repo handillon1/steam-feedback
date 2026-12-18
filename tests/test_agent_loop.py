@@ -74,9 +74,8 @@ REPORT = dict(summary="One problem.", findings=[dict(
 
 
 def script():
-    first = [fc("compare", metric=m) for m in ag.metrics.METRICS]
-    return [reply(*first),
-            reply(fc("compare", metric="reviews_per_day", appid=730.0, by_day=True),
+    # The six overview compares are run by code (t1..t6) before the first model call.
+    return [reply(fc("compare", metric="reviews_per_day", appid=730.0, by_day=True),
                   fc("run_sql", query="SELECT count(*) FROM reviews")),
             reply(fc("submit_report", **REPORT))]
 
@@ -88,14 +87,17 @@ def run(client, tmp_path, **kw):
 def test_loop_runs_tools_and_stops_at_report(tmp_path):
     client = FakeClient(script())
     r = run(client, tmp_path)
-    assert r.status == "done" and r.model_calls == 3 and r.tool_calls == 8
+    assert r.status == "done" and r.model_calls == 2 and r.tool_calls == 8
     assert r.tool_results["t7"]["args"]["appid"] == 730          # 730.0 from the model becomes an int
     assert r.report["findings"][0]["cause"] == "extra_rows"
-    # The second request carries the six tool answers, paired with the model's call ids.
+    # The first request already holds the six overview results; the model's first call is a drill-down.
+    first = client.requests[0][0].parts[0].text
+    assert first.count('"call_id": "t') == 6 and '"mismatch": 1' in first
+    # The second request carries the drill-down answers, paired with the model's call ids.
     answers = client.requests[1][-1].parts
-    assert len(answers) == 6 and answers[0].function_response.id == "id-compare"
+    assert len(answers) == 2 and answers[0].function_response.id == "id-compare"
     lines = r.log_path.read_text().splitlines()
-    assert len(lines) == 1 + 3 + 8 + 1   # start, 3 model turns, 8 tools, end
+    assert len(lines) == 1 + 6 + 2 + 2 + 1   # start, 6 overview tools, 2 model turns, 2 tools, end
 
 
 def test_budget_ends_run_without_report(tmp_path):
@@ -116,7 +118,7 @@ def test_plain_text_reply_gets_a_nudge(tmp_path):
 def test_unknown_tool_is_an_error_not_a_crash(tmp_path):
     client = FakeClient([reply(fc("drop_tables")), reply(fc("submit_report", summary="ok", findings=[]))])
     r = run(client, tmp_path)
-    assert "unknown tool" in r.tool_results["t1"]["result"]["error"] and r.status == "done"
+    assert "unknown tool" in r.tool_results["t7"]["result"]["error"] and r.status == "done"
 
 
 def test_daily_quota_stops_the_run(tmp_path):

@@ -1,6 +1,9 @@
 """The metric agent's system prompt and first message. Versioned: change PROMPT_VERSION with any edit."""
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
+# v1 -> v2 (2026-12-17, before any planted-error run): in v1's one real run (audit_clean, clean) the model spent its
+# first two turns on the six routine full-window compares. v2 runs those compares in code before the first turn and
+# hands over the results, so the model's turns go to investigating differences.
 
 SYSTEM = """You audit dashboard metrics. The metrics are computed from a frozen copy of a PostgreSQL database of Steam
 reviews, player counts and news posts. The upstream truth is the raw collected files. Your job: find where the
@@ -16,9 +19,8 @@ Tools:
 - submit_report(...): your final answer. Call it exactly once, at the end.
 
 How to work:
-1. In your FIRST turn, call compare at game level (no appid, by_day false) for EVERY metric from list_metrics, all in
-   that one turn. The metric names are: reviews_per_day, share_positive, share_short, player_snapshots, news_posts,
-   duplicate_review_ids.
+1. The first message already holds the full-window, game-level compare for every metric (call_ids t1 to t6), run
+   for you before your first turn. Read them; don't repeat them.
 2. For each game with a difference, call compare with that appid and by_day=true to find the days. Make all of these
    calls in the same turn.
 3. Where the cause isn't clear from the numbers, check the rows with run_sql (for example: repeated
@@ -46,8 +48,9 @@ Reporting rules:
   report is a correct answer, not a failure.
 """
 
-TASK = ("Audit every metric in the audit copy over the full audit window. Start with step 1: compare each metric at "
-        "game level, all in this first turn.")
+TASK = ("Audit every metric in the audit copy over the full audit window. Here are the full-window, game-level "
+        "compare results for every metric. If any metric shows differences, investigate them (step 2 onward); if "
+        "none does, call submit_report.\n\n")
 
 LAST_TURN = ("This is your last turn. Call submit_report now with what you have found; list anything you could not "
              "finish under unresolved.")

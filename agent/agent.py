@@ -5,6 +5,7 @@
 
 The model plans and explains; the tools compute every number. The loop:
 1. send the conversation to Gemini;
+0. code runs the full-window compare for every metric and puts the results in the first message (prompt v2);
 2. run every tool call in its reply (it may ask for several at once) and send the results back;
 3. repeat until it calls submit_report, or the model-call budget runs out.
 
@@ -13,7 +14,7 @@ code from that log: each metric's status comes from the logged compare results, 
 copied from the tool results it cites, and any number in the model's text that no tool returned is flagged.
 
 Free-tier Gemini allows about 5 calls a minute and 20 a day per model (D22), so calls are spaced 13 seconds apart, a
-run is capped at --max-calls model calls (default 10), and the prompt asks for parallel tool calls.
+run is capped at --max-calls model calls (default 6), and the prompt asks for parallel tool calls.
 """
 import argparse
 import json
@@ -28,7 +29,7 @@ from agent import metrics, prompts
 from agent.config import LOGS, REPORTS
 
 MODEL = os.environ.get("AGENT_MODEL", "gemini-3.6-flash")   # the adopted model for the patch classifier (D22)
-MAX_MODEL_CALLS = 10
+MAX_MODEL_CALLS = 6      # v2: a clean run needs 1, a run with a few problems about 3
 MAX_TOOL_CALLS = 80
 RPM = 5
 RETRYABLE = {429, 500, 503}
@@ -180,9 +181,23 @@ def run_agent(audit, client, model: str = MODEL, max_calls: int = MAX_MODEL_CALL
     run.log("start", schema=audit.schema, model=model, prompt_version=prompts.PROMPT_VERSION, max_calls=max_calls)
     t0 = time.monotonic()
     config, limiter = _config(), Limiter(rpm, sleep)
-    contents = [types.Content(role="user", parts=[types.Part(text=prompts.TASK)])]
     print(f"auditing {audit.schema} with {model}; up to {max_calls} model calls, spaced "
           f"{limiter.gap:.0f} s apart. Each line below is one model reply.", flush=True)
+    # The overview pass is mechanical, so code runs it (prompt v2): one full-window compare per metric, logged as
+    # t1..t6 like any tool call. The model starts from these results and spends its turns investigating.
+    overview = []
+    for m in metrics.METRICS:
+        run.tool_calls += 1
+        call_id = f"t{run.tool_calls}"
+        args = {"metric": m}
+        result = {"call_id": call_id, **dispatch(audit, "compare", args)}
+        run.tool_results[call_id] = {"name": "compare", "args": args, "result": result}
+        run.log("tool", call_id=call_id, name="compare", args=args, result=result, by="code")
+        overview.append(result)
+    different = sum(1 for r in overview if r.get("mismatch") or r.get("only_in_db") or r.get("only_in_raw"))
+    print(f"[{time.monotonic() - t0:5.0f}s] overview: {len(overview)} metrics compared, {different} with differences",
+          flush=True)
+    contents = [types.Content(role="user", parts=[types.Part(text=prompts.TASK + json.dumps(overview, indent=1))])]
     try:
         while run.model_calls < max_calls and run.report is None:
             if run.model_calls == max_calls - 1:
