@@ -70,11 +70,11 @@ class FakeAudit:
 
 REPORT = dict(summary="One problem.", findings=[dict(
     appid=730, day="2026-11-10", cause="extra_rows", metrics_affected=["reviews_per_day"],
-    explanation="The database has 444 more reviews on that day; 3 rows share an ID.", evidence=["t7", "t8"])])
+    explanation="The database has 444 more reviews on that day; 3 rows share an ID.", evidence=["t13", "t14"])])
 
 
 def script():
-    # The six overview compares are run by code (t1..t6) before the first model call.
+    # The overview (list_metrics + 11 compares, t1..t12) is run by code before the first model call.
     return [reply(fc("compare", metric="reviews_per_day", appid=730.0, by_day=True),
                   fc("run_sql", query="SELECT count(*) FROM reviews")),
             reply(fc("submit_report", **REPORT))]
@@ -87,17 +87,19 @@ def run(client, tmp_path, **kw):
 def test_loop_runs_tools_and_stops_at_report(tmp_path):
     client = FakeClient(script())
     r = run(client, tmp_path)
-    assert r.status == "done" and r.model_calls == 2 and r.tool_calls == 8
-    assert r.tool_results["t7"]["args"]["appid"] == 730          # 730.0 from the model becomes an int
+    assert r.status == "done" and r.model_calls == 2 and r.tool_calls == 14
+    assert r.tool_results["t13"]["args"]["appid"] == 730          # 730.0 from the model becomes an int
     assert r.report["findings"][0]["cause"] == "extra_rows"
-    # The first request already holds the six overview results; the model's first call is a drill-down.
+    # The first request already holds the overview: list_metrics, 6 game-level and 5 game_day-level compares.
     first = client.requests[0][0].parts[0].text
-    assert first.count('"call_id": "t') == 6 and '"mismatch": 1' in first
+    assert first.count('"call_id": "t') == 12 and '"mismatch": 1' in first
+    by_day = [r["args"]["metric"] for r in r.tool_results.values() if r["args"].get("by_day") and "appid" not in r["args"]]
+    assert by_day == [m for m in ag.metrics.METRICS if m != "duplicate_review_ids"]
     # The second request carries the drill-down answers, paired with the model's call ids.
     answers = client.requests[1][-1].parts
     assert len(answers) == 2 and answers[0].function_response.id == "id-compare"
     lines = r.log_path.read_text().splitlines()
-    assert len(lines) == 1 + 6 + 2 + 2 + 1   # start, 6 overview tools, 2 model turns, 2 tools, end
+    assert len(lines) == 1 + 12 + 2 + 2 + 1   # start, 12 overview tools, 2 model turns, 2 tools, end
 
 
 def test_budget_ends_run_without_report(tmp_path):
@@ -118,7 +120,7 @@ def test_plain_text_reply_gets_a_nudge(tmp_path):
 def test_unknown_tool_is_an_error_not_a_crash(tmp_path):
     client = FakeClient([reply(fc("drop_tables")), reply(fc("submit_report", summary="ok", findings=[]))])
     r = run(client, tmp_path)
-    assert "unknown tool" in r.tool_results["t7"]["result"]["error"] and r.status == "done"
+    assert "unknown tool" in r.tool_results["t13"]["result"]["error"] and r.status == "done"
 
 
 def test_daily_quota_stops_the_run(tmp_path):
@@ -154,12 +156,14 @@ def test_number_check_flags_invented_numbers():
 def test_report_status_comes_from_the_log(tmp_path):
     r = run(FakeClient(script()), tmp_path)
     s = ag.metric_status(r)
-    assert s["reviews_per_day"] == {"status": "mismatch", "call_id": "t1", "keys": 300, "different": 1}
+    assert s["reviews_per_day"] == {"status": "mismatch", "call_id": "t2, t3", "keys": 300, "different": 1,
+                                    "days_different": 1}
+    assert s["duplicate_review_ids"]["call_id"] == "t12"
     assert s["news_posts"]["status"] == "match"
     path = ag.write_report(r, {730: "Counter-Strike 2"}, tmp_path)
     md = path.read_text()
     assert "Counter-Strike 2 (730), 2026-11-10: extra_rows" in md
-    assert "| t7 | compare reviews_per_day | 2026-11-10 | 450.0 | 6.0 | 444.0 |" in md
+    assert "| t13 | compare reviews_per_day | 2026-11-10 | 450.0 | 6.0 | 444.0 |" in md
     assert "Number check" not in md        # 444 and 3 both came from tools
 
 
@@ -167,3 +171,17 @@ def test_report_without_submission(tmp_path):
     r = ag.Run("audit_x", "fake", datetime.now(timezone.utc), tmp_path / "x.jsonl", status="incomplete")
     md = ag.write_report(r, {}, tmp_path).read_text()
     assert "couldn't check" in md and "No report submitted" in md
+
+
+def test_status_catches_a_date_shift_that_game_totals_hide(tmp_path):
+    # A row moved from one day to the next: game totals match, only the game_day compare differs.
+    r = ag.Run("audit_x", "fake", datetime.now(timezone.utc), tmp_path / "x.jsonl")
+    same = {"keys_compared": 215, "match": 215, "mismatch": 0, "only_in_db": 0, "only_in_raw": 0}
+    r.tool_results = {"t1": {"name": "compare", "args": {"metric": "news_posts"}, "result": same},
+                      "t2": {"name": "compare", "args": {"metric": "news_posts", "by_day": True},
+                             "result": {**same, "keys_compared": 1329, "match": 1327, "mismatch": 2}}}
+    s = ag.metric_status(r)["news_posts"]
+    assert s["status"] == "mismatch" and s["different"] == 0 and s["days_different"] == 2
+    # A metric whose game_day level was never compared can't be called a match.
+    del r.tool_results["t2"]
+    assert ag.metric_status(r)["news_posts"]["status"] == "couldn't check"

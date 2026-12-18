@@ -1,6 +1,10 @@
 """The metric agent's system prompt and first message. Versioned: change PROMPT_VERSION with any edit."""
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
+# v2 -> v3 (2026-12-17, still before any planted-error run): in one of v2's three clean runs the model re-ran the
+# compares day by day, which exposed a gap: rows moved from one day to another leave every game-level total unchanged,
+# so v2's overview could not show them. v3's overview adds the game_day-level compare for every metric that has one,
+# and includes list_metrics, which the model called first in two of four runs. The v2 clean runs are superseded.
 # v1 -> v2 (2026-12-17, before any planted-error run): in v1's one real run (audit_clean, clean) the model spent its
 # first two turns on the six routine full-window compares. v2 runs those compares in code before the first turn and
 # hands over the results, so the model's turns go to investigating differences.
@@ -19,10 +23,12 @@ Tools:
 - submit_report(...): your final answer. Call it exactly once, at the end.
 
 How to work:
-1. The first message already holds the full-window, game-level compare for every metric (call_ids t1 to t6), run
-   for you before your first turn. Read them; don't repeat them.
-2. For each game with a difference, call compare with that appid and by_day=true to find the days. Make all of these
-   calls in the same turn.
+1. The first message already holds, run for you before your first turn: list_metrics, and for every metric the
+   full-window compare at game level and (where the metric has one) at game_day level, each with its call_id. Read
+   them; don't repeat them. The game_day results matter: rows moved between days leave game-level totals unchanged.
+2. Where a game_day result lists only some of the differences (differences_shown is smaller than the mismatched
+   count), call compare with that appid and by_day=true to see all of that game's days. Make all of these calls in the
+   same turn.
 3. Where the cause isn't clear from the numbers, check the rows with run_sql (for example: repeated
    recommendationid or gid values on that day, timestamps near midnight, voted_up or is_short values, missing
    snapshot hours). Batch these queries in one turn too.
@@ -48,9 +54,9 @@ Reporting rules:
   report is a correct answer, not a failure.
 """
 
-TASK = ("Audit every metric in the audit copy over the full audit window. Here are the full-window, game-level "
-        "compare results for every metric. If any metric shows differences, investigate them (step 2 onward); if "
-        "none does, call submit_report.\n\n")
+TASK = ("Audit every metric in the audit copy over the full audit window. Here are list_metrics and the full-window "
+        "compare results for every metric, at game level and game_day level. If any result shows differences, "
+        "investigate them (step 2 onward); if none does, call submit_report.\n\n")
 
 LAST_TURN = ("This is your last turn. Call submit_report now with what you have found; list anything you could not "
              "finish under unresolved.")

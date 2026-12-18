@@ -183,20 +183,23 @@ def run_agent(audit, client, model: str = MODEL, max_calls: int = MAX_MODEL_CALL
     config, limiter = _config(), Limiter(rpm, sleep)
     print(f"auditing {audit.schema} with {model}; up to {max_calls} model calls, spaced "
           f"{limiter.gap:.0f} s apart. Each line below is one model reply.", flush=True)
-    # The overview pass is mechanical, so code runs it (prompt v2): one full-window compare per metric, logged as
-    # t1..t6 like any tool call. The model starts from these results and spends its turns investigating.
+    # The overview pass is mechanical, so code runs it (prompts v2, v3): list_metrics, then each metric's full-window
+    # compare at game level and, where it has one, game_day level (a row moved between days leaves game totals
+    # unchanged). Logged like any tool call. The model starts from these results and spends its turns investigating.
     overview = []
-    for m in metrics.METRICS:
+    planned = [("list_metrics", {})] + [("compare", {"metric": m, **({"by_day": True} if level == "game_day" else {})})
+                                        for m, spec in metrics.METRICS.items() for level in spec["levels"]]
+    for name, args in planned:
         run.tool_calls += 1
         call_id = f"t{run.tool_calls}"
-        args = {"metric": m}
-        result = {"call_id": call_id, **dispatch(audit, "compare", args)}
-        run.tool_results[call_id] = {"name": "compare", "args": args, "result": result}
-        run.log("tool", call_id=call_id, name="compare", args=args, result=result, by="code")
+        result = {"call_id": call_id, **dispatch(audit, name, args)}
+        run.tool_results[call_id] = {"name": name, "args": args, "result": result}
+        run.log("tool", call_id=call_id, name=name, args=args, result=result, by="code")
         overview.append(result)
-    different = sum(1 for r in overview if r.get("mismatch") or r.get("only_in_db") or r.get("only_in_raw"))
-    print(f"[{time.monotonic() - t0:5.0f}s] overview: {len(overview)} metrics compared, {different} with differences",
-          flush=True)
+    compares = [r for r in overview if "keys_compared" in r]
+    different = sum(1 for r in compares if r.get("mismatch") or r.get("only_in_db") or r.get("only_in_raw"))
+    print(f"[{time.monotonic() - t0:5.0f}s] overview: {len(compares)} compares (6 metrics, game and game_day level), "
+          f"{different} with differences", flush=True)
     contents = [types.Content(role="user", parts=[types.Part(text=prompts.TASK + json.dumps(overview, indent=1))])]
     try:
         while run.model_calls < max_calls and run.report is None:
@@ -293,15 +296,27 @@ def unverified_numbers(text: str, tool_results: dict, allowed: set[str] = frozen
 
 
 def metric_status(run: Run) -> dict[str, dict]:
-    """Per metric, from the logged full-window game-level compare (no appid, no by_day, default dates)."""
-    out = {m: {"status": "couldn't check", "call_id": None} for m in metrics.METRICS}
+    """Per metric, from the logged full-window compares (no appid, default dates): games compared and games different
+    come from the game level; the status is mismatch if the game or the game_day level shows any difference, and
+    "couldn't check" until every level the metric has was compared."""
+    found = {}
     for call_id, r in run.tool_results.items():
         a, res = r["args"], r["result"]
-        if (r["name"] == "compare" and a.get("metric") in out and not a.get("appid") and not a.get("by_day")
+        if (r["name"] == "compare" and a.get("metric") in metrics.METRICS and not a.get("appid")
                 and not a.get("start") and not a.get("end") and "error" not in res):
-            bad = res["mismatch"] + res["only_in_db"] + res["only_in_raw"]
-            out[a["metric"]] = {"status": "mismatch" if bad else "match", "call_id": call_id,
-                                "keys": res["keys_compared"], "different": bad}
+            level = "game_day" if a.get("by_day") else "game"
+            found.setdefault(a["metric"], {}).setdefault(level, (call_id, res))
+    out = {}
+    for m, spec in metrics.METRICS.items():
+        levels = found.get(m, {})
+        if set(spec["levels"]) - set(levels):
+            out[m] = {"status": "couldn't check", "call_id": None}
+            continue
+        bad = {lv: res["mismatch"] + res["only_in_db"] + res["only_in_raw"] for lv, (_, res) in levels.items()}
+        out[m] = {"status": "mismatch" if any(bad.values()) else "match",
+                  "call_id": ", ".join(levels[lv][0] for lv in spec["levels"]),
+                  "keys": levels["game"][1]["keys_compared"], "different": bad["game"],
+                  "days_different": bad.get("game_day", "")}
     return out
 
 
@@ -336,10 +351,11 @@ def write_report(run: Run, names: dict[int, str], out_dir: Path = REPORTS) -> Pa
              f"{run.seconds:.0f} s, {run.tokens:,} tokens",
              f"- Log: `{run.log_path.name}`", "",
              "## Metrics", "", "Status comes from the full-window compare call in the log, not from the model.", "",
-             "| Metric | Status | Games compared | Games different | Evidence |", "|---|---|---|---|---|"]
+             "| Metric | Status | Games compared | Games different | Game-days different | Evidence |",
+             "|---|---|---|---|---|---|"]
     for m, s in metric_status(run).items():
         lines.append(f"| {m} | {s['status']} | {s.get('keys', '')} | {s.get('different', '')} | "
-                     f"{s['call_id'] or ''} |")
+                     f"{s.get('days_different', '')} | {s['call_id'] or ''} |")
     lines += ["", "## Summary (model)", "", rep.get("summary", "_No report submitted._"), ""]
     findings = rep.get("findings", [])
     lines += [f"## Findings ({len(findings)})", ""]
