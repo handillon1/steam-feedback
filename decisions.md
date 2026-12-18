@@ -614,6 +614,65 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   4. Reviews per day during the sale: 1.2× to 1.6× vs comparison.New buyers review soon after buying, so reviews react more than players.
   5. Share positive, treated vs. comparison: −3 to +1 points vs comparison. A slight drop is plausible if more first-time players review early (F1), but it could easily be about zero.
 
+### D26. Metric reconciliation agent (built 2026-12-17, evaluated 2026-12-18)
+- **What:** an AI agent that checks metrics in PostgreSQL against the raw Parquet files they were loaded from,
+  locates each mismatch (game, UTC day) and names its cause. It mirrors a common analytics job: checking downstream
+  dashboard metrics against upstream logs. Code in `agent/`, results in `agent/eval/results.md`.
+- **Framework: Gemini function calling** (`google-genai`, `gemini-3.6-flash`, the model adopted in D22). No new
+  account or library; a hand-written loop keeps every step visible in the log. LangGraph was not needed.
+- **The model never computes a number.** Tools return every number: `compare` (database side in SQL, raw side in
+  pandas, one shared formula, joined key by key), `recompute_from_raw`, `run_sql`, `get_schema`, `list_metrics`.
+  `compare` fetches both sides itself rather than taking numbers from the model, which could copy them wrong. The
+  model ends by calling `submit_report` with structured findings (game, day, cause, the call ids it relied on); code
+  writes the report from the log, takes each metric's status from the logged compares, and flags any number in the
+  model's text that no tool returned.
+- **Read-only, in layers.** Role `agent_ro` (`agent/setup_db.py`): `SELECT` on the tables, sessions read-only, 10 s
+  statement timeout; checked by trying four kinds of write, including one after switching read-only off, which the
+  grants alone refused. `run_sql` also accepts a single `SELECT` only, runs it in a `READ ONLY` transaction, returns
+  at most 200 rows, and refuses every schema but the one being audited.
+- **A frozen audit copy.** `agent/snapshot.py` copies the audited columns into schema `audit_clean`, rows before
+  2026-12-17 only: the Winter Sale starts that day, and reviews per game-day during the sale are a D25 outcome. It
+  also writes a manifest of the raw files the copy came from, and the recount reads exactly those, so files collected
+  later can't look like mismatches. Built from 988 files: 1,531,354 reviews, 54,900 player snapshots, 8,965 news
+  posts.
+- **Metrics checked (6):** reviews per covered day, share positive and share of short reviews (30+ reviews), player
+  snapshots, news posts, duplicate review IDs. Player snapshots are compared database vs. files, not against the
+  six-a-day schedule, because GitHub drops runs (L7). Duplicate IDs can only occur in audit copies, which have no
+  primary key. The recount copies the loader's rules: file order, first copy of a key wins, UTC days, D18's trim.
+  On the clean copy the tools find zero differences on every metric, so any false alarm would come from the model.
+- **Prompt history (all before the first planted run):**
+  - v1: the model ran every compare itself. In the first real run (clean copy, 0 findings) it spent 2 of 3 turns on
+    those routine compares.
+  - v2: code runs the six game-level compares before the first turn. One of three clean runs re-ran them day by day,
+    which exposed a gap: rows moved from one day to the next leave every game total unchanged, so v2 couldn't show a
+    date shift. Its clean runs were superseded.
+  - v3 (evaluated): the code overview runs every metric at game and game-day level (11 compares) plus `list_metrics`.
+    On a scratch copy with 4 reviews moved one day: 0 games different, 2 game-days different.
+  - Retry handling was changed once without changing the agent: Gemini's 504 `DEADLINE_EXCEEDED` was added after a
+    clean run failed before any model reply.
+- **Planted errors (`agent/plant_errors.py`, seed 20261218):** `audit_test` = `audit_clean` plus 14 errors in the
+  database only: 7 kinds (duplicated reviews, a deleted game-day, reviews shifted one day, flipped `voted_up`,
+  flipped `is_short`, deleted player snapshots, duplicated news posts) × {large, single row}, each in a different
+  game on a covered day from 2026-10-08 to 2026-12-14. The script checks with the agent's own tools that each error
+  is visible, and writes `agent/eval/answer_key.json`, which the agent can't read.
+- **Scoring rules (`agent/evaluate.py`, committed before the first planted run):** caught = a finding with the
+  error's game and day (a date shift may be reported on either day); cause accuracy; false alarms on both copies;
+  repeats; unverified numbers. A run ending in a Gemini or network error is listed and not scored; a run that uses up
+  its budget without a report would score as finding nothing.
+- **Results (prompt v3, 3 planted and 3 clean runs, free tier):**
+  - Caught 14 of 14 with the right cause in each planted run. 0 false alarms in all 6 runs. 0 unverified numbers.
+  - The code overview surfaced all 14 errors in every run: detection is the tools'; the model's measured part is
+    locating and explaining. It investigated rather than guessed, e.g. listing the duplicated `recommendationid`
+    values and repeated news `gid`s with SQL before naming causes.
+  - Cost: clean runs 1 model call; planted runs 2–5 model calls, 19–43 tool calls, 34K–96K tokens, 1.6–14.2
+    minutes. Turns went to schema lookups: run 1 spent one on `get_schema` after a query named a column that
+    doesn't exist (`start_date`); run 2 spent its first two turns on `get_schema`.
+  - One clean attempt failed with a Gemini 504 before any model reply; listed in the results, not scored.
+- **Limitations:** the planted errors are easy cases (one per game, one day, distinct patterns); overlapping errors,
+  errors spread over many days, and problems these six metrics can't see were not tested; the raw files are treated
+  as the truth; one seed and three runs each is a small test. A harder planted set would measure the model more
+  than the tools.
+
 ## Metrics (2026-10-13)
 
 ### D18. Very short reviews are flagged, not dropped
