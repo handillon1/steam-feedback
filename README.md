@@ -140,8 +140,7 @@ python -m pytest -q
 # Postgres with pgvector on port 5433 (D1)
 docker run -d --name steam-pg -p 5433:5432 -e POSTGRES_PASSWORD=<password> \
   -v steam_pgdata:/var/lib/postgresql/data pgvector/pgvector:pg17
-psql "$DATABASE_URL" -f sql/schema.sql -f sql/steam_sales.sql -f sql/views.sql -f sql/patch_events.sql
-
+psql "$DATABASE_URL" -f sql/schema.sql -f sql/steam_sales.sql -f sql/views.sql -f sql/patch_events.sql -f sql/game_day_panel.sql -f sql/game_day_panel.sql
 python -m collector.reviews              # or players, news, prices
 python -m collector.load                 # load new Parquet files; safe to rerun
 ```

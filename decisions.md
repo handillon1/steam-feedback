@@ -621,6 +621,12 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   fixed effects, windows and checks; pre-trends by dose group are the key check. The binary comparison is run as
   committed but reported as uninformative (3 games). Price runs now land ~16:30–17:00 UTC, near the 18:00 boundary;
   the carry-forward rule covers a run that slips.
+- **Panel data check (2026-12-19, structure only, no outcomes):** `sql/game_day_panel.sql`, one row per game per
+  completed 18:00 UTC day. The 18:00 mapping reproduces the day-2 count (day 2026-12-15: 77 discounted; day
+  2026-12-17: 274). Median player snapshots per game-day: pre-sale 3, sale 6.5 (backup schedule from 2026-12-16),
+  so the sale period is measured more densely than the baseline; the primary outcome is a daily mean, which this
+  doesn't bias, but the 2+ snapshot sensitivity check matters more in the pre-period. Prices: 9.7% of pre-sale
+  game-days use the one-day carry-forward (missed or shifted runs); sale days so far 100% from runs.
 
 ### D26. Metric reconciliation agent (built 2026-12-17, evaluated 2026-12-18)
 - **What:** an AI agent that checks metrics in PostgreSQL against the raw Parquet files they were loaded from,
