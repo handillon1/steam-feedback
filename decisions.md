@@ -634,6 +634,16 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   34–66% drifts up relative to 1–33% by ~0.1 log points over the 4 weeks. Days 2026-12-01, -02 and -09 have no
   player snapshots (all scheduled runs skipped by GitHub), so they drop out. The model is not used as specified;
   fix to be chosen from diagnostics and recorded here before any sale outcome is looked at.
+- **Amendment after the placebo, before any sale outcome (2026-12-21):** diagnosis: discount depth tracks game age
+  (day-1 discounts: median age 194 days at 1–33%, 795 at 34–66%, 2,464 at 67%+; no 67%+ game released within a
+  year), and young games lose players after launch (median weekly log change before Nov 5: −0.17 at 1–33% vs
+  −0.10 for the deeper groups). The placebo gap is a steady drift, not a jump at Nov 5. **Change:** main and
+  placebo models keep only games released ≥ 365 days before 2026-12-17 (release date from the selection-time
+  store-page cache, `data/selection_raw/`): an overlap rule, since the 67%+ group has no younger games. Group
+  sizes: Group sizes: 27 at 1–33%, 61 at 34–66%, 63 at 67%+ (151 of 219 treated games).. **Pass rule, set before the rerun:** both placebo 95% intervals include 0 and the
+  pre-trend joint test p > 0.05. If either fails, the dose-response is reported as descriptive only, with no
+  causal claim, and no further model changes. **Sensitivity (reported either way):** all games, with
+  log(days since release) as a control.
 
 ### D26. Metric reconciliation agent (built 2026-12-17, evaluated 2026-12-18)
 - **What:** an AI agent that checks metrics in PostgreSQL against the raw Parquet files they were loaded from,
