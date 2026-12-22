@@ -626,7 +626,14 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   2026-12-17: 274). Median player snapshots per game-day: pre-sale 3, sale 6.5 (backup schedule from 2026-12-16),
   so the sale period is measured more densely than the baseline; the primary outcome is a daily mean, which this
   doesn't bias, but the 2+ snapshot sensitivity check matters more in the pre-period. Prices: 9.7% of pre-sale
-  game-days use the one-day carry-forward (missed or shifted runs); sale days so far 100% from runs.
+  game-days use the one-day carry-forward (missed or shifted runs); sale days so far 100% from 
+  runs.
+  - **Pre-sale checks (2026-12-21), before any sale outcome:** Nov 5 placebo (219 treated games, game + day FE,
+  SE clustered by game) **failed**: 34–66% vs 1–33% +14.7% (5.1 to 25.2), 67%+ vs 1–33% +18.2% (8.5 to 28.8).
+  Pre-trends days −28 to −2: 2 of 48 day coefficients exclude zero (67%+ at −5 and −3); joint test p = [fill in];
+  34–66% drifts up relative to 1–33% by ~0.1 log points over the 4 weeks. Days 2026-12-01, -02 and -09 have no
+  player snapshots (all scheduled runs skipped by GitHub), so they drop out. The model is not used as specified;
+  fix to be chosen from diagnostics and recorded here before any sale outcome is looked at.
 
 ### D26. Metric reconciliation agent (built 2026-12-17, evaluated 2026-12-18)
 - **What:** an AI agent that checks metrics in PostgreSQL against the raw Parquet files they were loaded from,
