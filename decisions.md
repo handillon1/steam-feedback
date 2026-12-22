@@ -653,6 +653,14 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   restrictions with 151 clusters is known to over-reject; that should have been considered when the pass rule was
   set. A permutation version of the joint test is run below as an **exploratory** check (added after seeing p);
   it can't change the verdict above.
+- **Exploratory, added after seeing the joint test (2026-12-21):** permutation version of the pre-trend joint
+  test: dose labels shuffled among the 151 games 500 times (seed 20261221), same cluster-robust F each time. Real
+  F 1.771; median shuffled F 1.77 (F table expects ~1.0, so the test is inflated ~1.8× on this panel);
+  permutation p = 0.506. The pre-trends are consistent with parallel trends; the F test over-rejects with 48
+  restrictions and 151 clusters (27 in the reference group). The pre-registered verdict (descriptive only) stands.
+- **Lesson for future plans:** pre-register joint tests in permutation form (or over a few pooled bins), not as a
+  cluster-robust F with many restrictions. D25's main estimate already uses randomization inference (1,000
+  shuffles), which this result shows matters.
 
 ### D26. Metric reconciliation agent (built 2026-12-17, evaluated 2026-12-18)
 - **What:** an AI agent that checks metrics in PostgreSQL against the raw Parquet files they were loaded from,
