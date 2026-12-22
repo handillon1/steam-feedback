@@ -644,6 +644,15 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   pre-trend joint test p > 0.05. If either fails, the dose-response is reported as descriptive only, with no
   causal claim, and no further model changes. **Sensitivity (reported either way):** all games, with
   log(days since release) as a control.
+- **Placebo rerun after the amendment (2026-12-21), before any sale outcome:** 151 games (27 / 61 / 63).
+  34–66% vs 1–33% +1.5% (−10.3 to 15.0), p = 0.81; 67%+ vs 1–33% +3.4% (−8.2 to 16.4), p = 0.58. Pre-trends
+  days −28 to −2: 1 of 48 coefficients excludes zero (67%+ at −7); joint test p = 0.005. **Pass rule not met.** Caveat: with 27 reference games the placebo intervals are about ±12%, so a bias of that size can't be ruled out; the real estimate's intervals will be similarly wide.
+  **Consequence (per the amendment):** the dose-response is reported as descriptive only: differences in how play
+  changed between discount groups among games 1+ year old, with no causal claim. No further model changes. The
+  sensitivity (all games, log age control) is still run and reported. Note: a cluster-robust F test of 48
+  restrictions with 151 clusters is known to over-reject; that should have been considered when the pass rule was
+  set. A permutation version of the joint test is run below as an **exploratory** check (added after seeing p);
+  it can't change the verdict above.
 
 ### D26. Metric reconciliation agent (built 2026-12-17, evaluated 2026-12-18)
 - **What:** an AI agent that checks metrics in PostgreSQL against the raw Parquet files they were loaded from,
