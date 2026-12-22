@@ -661,6 +661,11 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
 - **Lesson for future plans:** pre-register joint tests in permutation form (or over a few pooled bins), not as a
   cluster-robust F with many restrictions. D25's main estimate already uses randomization inference (1,000
   shuffles), which this result shows matters.
+- **Sensitivity, as pre-registered (2026-12-21):** all 219 treated games, log(days since release) as a control,
+  Nov 5 placebo: 34–66% vs 1–33% +0.7% (−7.6 to 9.7), 67%+ vs 1–33% +0.4% (−8.1 to 9.7). log_age −0.84
+  (−1.05 to −0.64): doubling a game's age goes with ~44% fewer players. Both age fixes (overlap rule and age
+  control) remove the placebo bias, which supports launch decay as the confounder. After Jan 25 both are run on
+  the sale; the overlap rule stays the main analysis, reported descriptively per the pass rule.
 
 ### D26. Metric reconciliation agent (built 2026-12-17, evaluated 2026-12-18)
 - **What:** an AI agent that checks metrics in PostgreSQL against the raw Parquet files they were loaded from,
