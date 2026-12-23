@@ -29,6 +29,11 @@ Python · SQL (PostgreSQL + pgvector) · GitHub Actions · pandas · sentence-tr
   errors** it located all 14 at the right game and day, with the right cause, in **3 of 3 runs**; on the clean data
   it raised **no false alarms** in 3 runs (D26). See [the agent](#metric-reconciliation-agent) for how, and what
   the test doesn't cover.
+- **Patches bring more reviews, not more positive ones.** In a pre-registered study of 138 isolated patch episodes
+  in 71 games, each compared with random non-patch days of the same game, share positive didn't change (−0.6
+  points, CI −3.1 to 1.5). Reviews per day rose **1.17×** (1.36× in the first week after content updates), not
+  from new players, and reviewers with 50+ hours turned **more negative** (−4.3 points, CI −7.8 to −1.3; −3.2 with
+  7-day windows). The prediction that bugfixes raise positivity didn't hold (F4, D24).
 
 ![Share positive after 50+ hours vs after 2 hours or less, one dot per game](figures/finding1_playtime.png)
 
@@ -106,14 +111,17 @@ history, the one failed run (a Gemini timeout, not scored) and the full results 
 
 ## In progress
 
+- **Winter Sale natural experiment (D25):** does a discount raise play? The plan was committed before the
+  2026-12-17 sale. 274 of 277 paid games were discounted, so the study compares discount depths (1–33%, 34–66%,
+  67%+). The model was tested on pre-sale data first: a placebo "sale" on Nov 5 showed a false +15–18% effect,
+  traced to launch decay. Shallow discounts go to new releases, which lose players fast (median age 194 days at
+  1–33% vs 2,464 at 67%+). Before any sale outcome was seen, the main analysis was limited to games released 1+
+  year before the sale; the placebo then showed +1.5% and +3.4%, both intervals including zero. A pre-registered
+  joint pre-trend test still failed (a permutation version later passed), so by the plan's own rule the results
+  will be reported descriptively. Results after the post-period ends on 2027-01-25.
 - **Complaint topics:** 741K reviews embedded with `all-MiniLM-L6-v2`; k-means clustering of 45K negative reviews
-  produced a 22-topic codebook (D20, D23), with 200 hand-labeled reviews for testing an LLM topic labeler.
-- **Patch labels:** Gemini is labeling every official post before 2026-10-23, so each patch has a source and a
-  type (bugfix, balance, content, technical). Labels load into Postgres; `patch_episodes` groups a game's patch
-  posts into episodes with a gaps-and-islands query.
-- **Next: do patches change reviews?** The analysis plan was written and committed before any outcome was queried
-  (D24): 14-day windows before and after each isolated patch episode, sale days and Early Access exits excluded, a
-  placebo on random non-patch dates, a pre-trend check, and predictions by patch type.
+  produced a 22-topic codebook (D20, D23), with 200 hand-labeled reviews for testing an LLM topic labeler. Next:
+  score the labeler, then D24 part 2: do bugfix patches reduce bug complaints?
 
 ## Repository
 

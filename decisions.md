@@ -814,6 +814,50 @@ All three use the full year, 2025-10-05 through 2026-10-13, and compare each gam
 Record the length mix of the week 3 labeling sample.
 - **Within playtime groups (2026-10-15):** holds within each playtime group (1,000+ vs 20–199: 2–50h −20.1, 50h+ −18.0; 2h or less −10.0 from only 16 games), so playtime doesn't explain it. The 2h-or-less row is also a different set of games: 7 of its 16 are 100+/day games, vs 39 of 300 overall. Chart: `figures/finding5_length_by_playtime.png`.
 
+### F4. Patches bring more reviews, not more positive ones (D24, run 2026-12-13 to 2026-12-15)
+Plan in D24, committed before any outcome query (f4ea88d). Each isolated patch episode's change (14 days after
+minus 14 days before) minus the same change on random non-patch days of the same game (placebo, 200 rounds),
+averaged within game, then across games; 95% intervals from resampling games. Code in
+`notebooks/08_patch_impact.ipynb`, tables in `data/results/patch_*_w14.csv` and `patch_*_w7.csv`.
+- **Sample:** 1,812 episodes ending by 2026-10-08 → **138 episodes in 71 games** after the isolation, coverage,
+  launch, sale, Early Access and 30-review filters (102 content, 31 fix_tune, 5 technical). 63 games have
+  eligible placebo days, so adjusted estimates use 63. 7-day version: 194 episodes, 76 games (73 adjusted).
+- **Share positive: no change.** **−0.6 points** (CI −3.1 to 1.5); content −0.2 (−3.3 to 2.5). 7-day: −1.3
+  (−3.8 to 0.9).
+- **Fix_tune: not robust.** −2.0 (−4.0 to −0.1) at 14 days, −0.9 (−4.2 to 2.1) at 7 days. Pre-trend (49 episodes
+  in 37 games with 28 clean days before, raw changes): overall flat before (−0.1, CI −1.6 to 1.5) and after
+  (−1.1, −3.0 to 1.1); fix_tune +0.4 (−2.6 to 4.9) before vs −4.0 (−6.6 to −1.8) after, from only 8 games. No
+  sign that reviews were already falling before patches, but the fix_tune result rests on few games. A hint, not a
+  finding.
+- **Reviews per day: up.** **1.17×** (1.02 to 1.34). Content 1.19× (1.03 to 1.39), and **1.36×** (1.21 to 1.54)
+  at 7 days, so the bump is concentrated in the first week. Fix_tune 1.09× (0.88 to 1.38); 7-day 0.97×.
+- **Not from new players.** Share of reviews at 2 hours or less: +0.5 points (−1.0 to 1.9); content −0.2
+  (−1.8 to 1.2); 7-day −0.3 (−1.3 to 0.7).
+- **Veterans turn more negative.** Share positive among 50h+ reviewers: **−4.3 points** (−7.8 to −1.3, 42
+  games); 7-day −3.2 (−6.1 to −0.7, 56 games). Content −3.9 (−7.7 to −0.7). 2–50h: +1.3 (−1.6 to 4.5); 7-day
+  −0.6 (−3.1 to 1.9). 2h or less: too few games (11) to report.
+- **Negative control:** 5 technical-only episodes, all confirmed technical by hand (D24). Fewer than 10, so per the
+  2026-12-13 rule they're reported one by one, with no estimate (raw change in share positive, reviews before →
+  after): EVE Online −0.3 (85 → 56), CarX Drift Racing Online +0.4 (101 → 107), Car Mechanic Simulator 2021 −4.0
+  (78 → 122), Gotham Knights −5.2 (36 → 42), Prince of Persia: The Lost Crown +1.5 (31 → 48). Three are within ±2
+  points. With 30–120 reviews per window, one review moves share positive by 1–3 points, so the two larger drops
+  are within noise; too few episodes to test the method either way.
+- **Predictions:**
+  1. Bugfix (fix_tune) episodes raise share positive 1–3 points: **doesn't hold**; the estimate is negative.
+  2. Content raises reviews per day (1.2×+) and the new-player share: **partly**. Volume yes (1.19×, 1.36× at
+     7 days); new-player share no.
+  3. Technical-only changes share positive by under ±1 point: **not testable** (5 episodes).
+  4. Balance raises share positive by under 1 point: **not testable**; balance has no group of its own (it falls
+     in fix_tune).
+- **Reading:** patches bring a game's existing players back to review rather than new ones, and the most invested
+  return less happy, possibly with changes to a game they know well. Overall share positive stays flat because
+  2–50h reviewers don't move. Patches aren't random, so these are associations, shown with the placebo and
+  pre-trend checks.
+- **Caveats:** 71 of 300 games qualify; isolated patches with 30+ reviews per window favor busier games that
+  patch less often (weekly patchers drop out). About 30 intervals were computed across outcomes and groups, so a
+  few will exclude zero by chance; the veteran result holds at both window lengths, while fix_tune doesn't. Patch
+  dates and types come from Gemini labels (D22).
+
 ![Share positive by review length, pooled and within-game](figures/finding3_length.png)
 
 ## Known limitations
