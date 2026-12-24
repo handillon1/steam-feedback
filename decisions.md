@@ -726,6 +726,22 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   as the truth; one seed and three runs each is a small test. A harder planted set would measure the model more
   than the tools.
 
+### D27. Azure add-on (2026-12-23)
+- **Why:** resume tooling. Azure for this project; AWS and Databricks are for the next one. No new findings are
+  claimed from it; collection stays GitHub Actions + local PostgreSQL.
+- **Piece 1, Microsoft Fabric:** a frozen snapshot (`lakehouse/export_snapshot.py`: reviews without text, coverage,
+  games, Postgres's F1 per-game table; reviews before 2026-12-01 UTC, so no D25 sale outcome leaves the database)
+  → Fabric Lakehouse → bronze, silver (`fact_reviews` rebuilt in PySpark with the rules in `sql/views.sql`), gold
+  (F1 per game). **Check before anything new:** gold matches Postgres on every game (same games, largest
+  difference under 1e-9) and the published F1 (231 games, 36.5 points, 230 positive). Fallback if the Fabric
+  trial won't activate: a Synapse Spark pool.
+- **Piece 2, Azure ML:** a small sentiment baseline trained locally, tracked in an Azure ML workspace with MLflow;
+  its own plan bullet first.
+- **Piece 3, after 2027-01-25:** raw-file archive to Azure Blob Storage from a separate workflow (OIDC sign-in,
+  write access to one container only). Never added to the collection workflows.
+- **Cost rules:** budget alert at $5 on day one; free credit expires 30 days after sign-up; stop compute when idle.
+  Notebooks are exported to `lakehouse/` in the repo.
+
 ## Metrics (2026-10-13)
 
 ### D18. Very short reviews are flagged, not dropped
