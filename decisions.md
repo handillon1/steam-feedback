@@ -744,6 +744,12 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   workflows.
 - **Cost rules:** X-Small warehouse, auto-suspend 60 s, resource monitor of 20 credits; Azure budget alert of $5
   when that account is created. The Snowflake trial ends 30 days after sign-up. 
+- **Piece 1 result (2026-12-30):** snapshot loaded to Snowflake: reviews 1,445,153, coverage 300, games 300,
+  f1_postgres 231 rows, all matching `lakehouse/snapshot_manifest.json`; reviews 2025-10-05 00:00:32 to
+  2026-11-30 23:59:59 UTC. F1 reproduced: 231 games, 36.46 points, 230 positive (published: 36.5, 230 of 231).
+  Game by game vs Postgres: 0 games in only one, largest difference 0 (identical). **Issue found and fixed:**
+  parquet timestamps (UTC) loaded into TIMESTAMP_NTZ were shifted to the session time zone (America/Los_Angeles,
+  −8 h): newest review read 2026-11-30 15:59:59. Account and scripts set to UTC; reloaded and rechecked.
 
 ## Metrics (2026-10-13)
 

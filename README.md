@@ -5,7 +5,7 @@
 An automated pipeline that collects reviews, player counts, news posts and prices for 300 Steam games every day,
 loads them into PostgreSQL, and analyzes them with statistics, embeddings and an LLM classifier.
 
-Python · SQL (PostgreSQL + pgvector) · GitHub Actions · pandas · sentence-transformers · Gemini API (function calling) · BeautifulSoup
+Python · SQL (PostgreSQL + pgvector) · GitHub Actions · pandas · sentence-transformers · Gemini API (function calling) · Snowflake · BeautifulSoup
 
 ## Results so far
 
@@ -62,6 +62,8 @@ flowchart LR
   daily. Star-schema views (`fact_reviews`, `fact_prices`, `dim_game`, ...) sit on top of the raw tables.
 - **Checks:** 200+ tests, and data checks after every run for duplicates, non-English reviews, bad timestamps and
   inconsistent prices.
+**Cloud reproduction (D27):** a frozen snapshot is loaded into Snowflake (on Azure) as bronze/silver/gold tables;
+F1 recomputed there matches PostgreSQL exactly on all 231 games. SQL in [`lakehouse/snowflake/`](lakehouse/snowflake/).
 
 ## Metric reconciliation agent
 
