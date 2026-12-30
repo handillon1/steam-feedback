@@ -758,6 +758,29 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   parquet timestamps (UTC) loaded into TIMESTAMP_NTZ were shifted to the session time zone (America/Los_Angeles,
   −8 h): newest review read 2026-11-30 15:59:59. Account and scripts set to UTC; reloaded and rechecked.
 
+### D28. Sentiment baseline: Snowpark → Azure ML / MLflow (cloud add-on, piece 2) (plan 2026-12-30, changed the same day before any data was pulled)
+- **Question:** how well does review text predict thumbs up/down on games the model never saw in training, and
+  does a model trained on written reviews transfer to short ones?
+- **Data:** English reviews in F1's window (2025-10-05 to 2026-10-13), so no D25 sale outcome is used. Per game,
+  up to 1,000 reviews from all its reviews (natural short/non-short mix), chosen by hash of recommendationid
+  (reproducible, no seed needed), so busy games don't dominate. Copy-pasted reviews of 200+ characters that
+  appear in more than one game are dropped (spam, and identical text could leak between training and test
+  games); short duplicates such as "good game" are real separate reviews and stay.
+- **Split:** by game. 60 of the 300 games (20%, stratified by size_group) are test games, set aside and scored
+  **once**, at the end. **Training: non-short reviews only** (20+ characters, as in D20/D23) from the other 240
+  games; tuning by 5-fold cross-validation by game within them.
+- **Test sets:** **Test 1 (primary):** non-short reviews of the test games. **Test 2:** all sampled reviews of
+  the test games, short and non-short in their natural mix.
+- **Models:** (0) always predict the majority class; (1) TF-IDF of words and word pairs + logistic regression;
+  (2) MiniLM embeddings + logistic regression: the D20 vectors for non-short reviews, and the same model and text
+  cleaning (`collector.embed.clean_for_embedding`) for the test games' short reviews. Only the regularization
+  strength is tuned.
+- **Metrics:** primary ROC AUC on Test 1. Secondary: average precision for negative reviews (finding complaints is
+  what the project cares about), log loss, per-game AUC across test games (median and range); on Test 2, the
+  same plus AUC within each F3 length bucket (under 20, 20–199, 200–999, 1,000+).
+- **Prediction (mine, written before any data was pulled):** on Test 1, MiniLM beats TF-IDF; MiniLM AUC 0.85–0.92.
+- **Tracking:** every run logged to MLflow in an Azure ML workspace: parameters, metrics, the data
+
 ## Metrics (2026-10-13)
 
 ### D18. Very short reviews are flagged, not dropped
