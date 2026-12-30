@@ -1,4 +1,4 @@
-"""Frozen snapshot for Databricks (D27). Run from the repo root: python lakehouse/export_snapshot.py
+"""Frozen snapshot for Snowflake (D27). Run from the repo root: python lakehouse/export_snapshot.py
 Writes data/lakehouse/*.parquet (gitignored) and lakehouse/snapshot_manifest.json (committed)."""
 import hashlib, json, os
 from pathlib import Path
