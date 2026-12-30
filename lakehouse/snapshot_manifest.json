@@ -1,0 +1,22 @@
+{
+  "cutoff_utc": "2026-12-01",
+  "f1_end": "2026-10-14",
+  "tables": {
+    "reviews": {
+      "rows": 1445153,
+      "sha256": "50d86d1930d9823d73a984dc9ff5a381a8dd366d511e8ec1a287da8121b42b8a"
+    },
+    "review_coverage": {
+      "rows": 300,
+      "sha256": "3a132372039bb805be1b6040101f714343339536e7795e11f8eb90aa39ef0361"
+    },
+    "games": {
+      "rows": 300,
+      "sha256": "ffe8c219fd4cc9801498413414d52e999e852b516e3479b2a681be757823a5e3"
+    },
+    "f1_postgres": {
+      "rows": 231,
+      "sha256": "65f750af01c138124028a38c951ff6ceaf86ed39c93e1c06f28d456f49106609"
+    }
+  }
+}
