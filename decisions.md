@@ -666,6 +666,13 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   (−1.05 to −0.64): doubling a game's age goes with ~44% fewer players. Both age fixes (overlap rule and age
   control) remove the placebo bias, which supports launch decay as the confounder. After Jan 25 both are run on
   the sale; the overlap rule stays the main analysis, reported descriptively per the pass rule.
+- **Release dates (2026-12-30):** from the selection-time store pages (`data/selection_raw/`, gitignored), now saved
+  to `data/game_release_dates.csv` (300 games, `collector/release_dates.py`) so the age rule reruns from the repo;
+  results unchanged (27 / 61 / 63). Per L6, games that left Early Access show their 1.0 date and games still in
+  Early Access their Early Access start. For the age rule the 1.0 date is the right one, since a 1.0 launch brings
+  its own spike and decay. All 9 Early Access exits are treated games (5 at 1–33%, 4 at 34–66%), released as 1.0
+  85–280 days before the sale, so all 9 are dropped by the rule, as they were from D24. They remain in the log-age
+  sensitivity, dated by their 1.0 release.
 
 ### D26. Metric reconciliation agent (built 2026-12-17, evaluated 2026-12-18)
 - **What:** an AI agent that checks metrics in PostgreSQL against the raw Parquet files they were loaded from,
