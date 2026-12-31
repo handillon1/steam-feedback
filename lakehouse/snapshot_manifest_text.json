@@ -1,0 +1,29 @@
+{
+  "window": [
+    "2025-10-05",
+    "2026-10-13"
+  ],
+  "parts": {
+    "reviews_text_part00.parquet": {
+      "rows": 200000,
+      "sha256": "1f0064dbea159a639ad6da9227f078f53ab8655725ff6d78cbd412ac4614d823"
+    },
+    "reviews_text_part01.parquet": {
+      "rows": 200000,
+      "sha256": "f8e2df62e1bc428ad7c8e7defd3bdcebb1f7e76c9b2897d5bd35dc7d875f7ac5"
+    },
+    "reviews_text_part02.parquet": {
+      "rows": 200000,
+      "sha256": "ccb6e3c7f5f13b4670cba6de831b1dafc950230d308b26161dcdeb3a73e7e861"
+    },
+    "reviews_text_part03.parquet": {
+      "rows": 200000,
+      "sha256": "adf3e0c9ecd8447d9c5f12d6d906a382624151070477abf6e1e6341c0c1a6f03"
+    },
+    "reviews_text_part04.parquet": {
+      "rows": 134679,
+      "sha256": "e24e526cb73873e5cbf03e4d54118538cdd14c6c227a81ce092020e3dcdf4acf"
+    }
+  },
+  "rows": 934679
+}

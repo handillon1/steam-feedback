@@ -780,7 +780,18 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   same plus AUC within each F3 length bucket (under 20, 20–199, 200–999, 1,000+).
 - **Prediction (mine, written before any data was pulled):** on Test 1, MiniLM beats TF-IDF; MiniLM AUC 0.85–0.92.
 - **Tracking:** every run logged to MLflow in an Azure ML workspace: parameters, metrics, the data
-
+- **Details added 2026-12-31, before any text or label was pulled:** both models see the same text
+  (`clean_for_embedding`, as the D20 vectors did). Test games are 20% of each size_group, rounded, picked by
+  `HASH(appid)` in Snowflake, so the count may differ from 60 by one; the actual number is recorded. Per-game AUC
+  uses test games with 10+ positive and 10+ negative reviews in that test set. Coverage check: 934,679 reviews in
+  the window, 255,245 short (27.3%); all 679,434 non-short reviews have a D20 vector.
+- **Data (2026-12-31, sizes only, no labels looked at):** text snapshot 934,679 reviews (manifest
+  `lakehouse/snapshot_manifest_text.json`), loaded to Snowflake and checked. Test games 60, training games 240.
+  Spam rule dropped 69 texts (194 reviews). Training: 164,617 non-short reviews from 240 games. Test 1: 41,877
+  non-short reviews; Test 2: 54,439 (12,562 short, 23%: the per-game cap counts games more equally, so the
+  overall short share differs from the window's 27.3%). All 60 test games have reviews. SQL in
+  `lakehouse/snowflake/05_text_load.sql` and `06_sentiment_split.sql`.
+  
 ## Metrics (2026-10-13)
 
 ### D18. Very short reviews are flagged, not dropped
