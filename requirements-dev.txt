@@ -6,3 +6,4 @@ sentence-transformers==6.1.0
 google-genai==2.33.0
 pydantic==2.14.1
 pyfixest==0.70.1
+snowflake-snowpark-python[pandas]==1.60.0
