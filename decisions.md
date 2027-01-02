@@ -791,7 +791,11 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   non-short reviews; Test 2: 54,439 (12,562 short, 23%: the per-game cap counts games more equally, so the
   overall short share differs from the window's 27.3%). All 60 test games have reviews. SQL in
   `lakehouse/snowflake/05_text_load.sql` and `06_sentiment_split.sql`.
-  
+- **Azure setup (2027-01-01):** Azure Student free account; budget $5/month,
+  alerts at 50% and 100% actual and 100% forecast. Workspace `mlw-steam-feedback` in East US 2: new
+  subscriptions are limited to 5 regions and West US 2 isn't one. Region doesn't matter here: training runs
+  locally, and only run records go to Azure.
+
 ## Metrics (2026-10-13)
 
 ### D18. Very short reviews are flagged, not dropped

@@ -7,3 +7,6 @@ google-genai==2.33.0
 pydantic==2.14.1
 pyfixest==0.70.1
 snowflake-snowpark-python[pandas]==1.60.0
+mlflow==3.19.0
+azureml-mlflow==1.60.0
+azure-identity==1.27.1
