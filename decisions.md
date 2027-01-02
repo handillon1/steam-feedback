@@ -795,6 +795,12 @@ Beta or test-branch patches and DLC releases are both labeled a 0.
   alerts at 50% and 100% actual and 100% forecast. Workspace `mlw-steam-feedback` in East US 2: new
   subscriptions are limited to 5 regions and West US 2 isn't one. Region doesn't matter here: training runs
   locally, and only run records go to Azure.
+- **Fixed settings (2027-01-02, before cross-validation):** TF-IDF of words and word pairs, lowercase, words in
+  5+ reviews, sublinear term frequency; logistic regression (liblinear, max 2,000 iterations). MiniLM: the
+  384-number unit vectors as they are; logistic regression (lbfgs). Regularization C tried: TF-IDF 0.1, 0.3, 1,
+  3, 10; MiniLM 0.01, 0.1, 1, 10, 100. Folds: GroupKFold(5) by game on the 240 training games, the same folds for
+  every model. Choice: highest mean fold AUC; a tie goes to the smaller C. Runs logged to the MLflow experiment
+  `d28-sentiment`. The chosen C per model is committed before the test view is read.
 
 ## Metrics (2026-10-13)
 
